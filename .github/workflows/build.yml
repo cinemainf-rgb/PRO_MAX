@@ -18,15 +18,15 @@ jobs:
           
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.5'
+          flutter-version: '3.35.0'
           channel: 'stable'
           
       - name: Create app and Copy code
         run: |
-          # 1. إنشاء مشروع فلاتر جديد باسم الباكدج الجديد
+          # 1. إنشاء مشروع فلاتر جديد
           flutter create --org com.fazlaka.master --project-name fazlaka_master fazlaka_master
           
-          # 2. نسخ الكود بتاعك والـ pubspec
+          # 2. نسخ الكود والـ pubspec
           cp -r lib/* fazlaka_master/lib/
           cp pubspec.yaml fazlaka_master/pubspec.yaml
           
@@ -37,12 +37,12 @@ jobs:
           # تغيير اسم التطبيق
           sed -i 's/android:label="[^"]*"/android:label="Fazlaka Master"/' "$MANIFEST"
           
-          # إضافة صلاحيات الكاميرا، البصمة، والبلوتوث (للطابعة)
+          # إضافة الصلاحيات (كاميرا، بصمة، بلوتوث)
           sed -i '/<application/i \    <uses-permission android:name="android.permission.CAMERA"/>\n    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>\n    <uses-permission android:name="android.permission.USE_FINGERPRINT"/>\n    <uses-permission android:name="android.permission.BLUETOOTH"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"/>' "$MANIFEST"
 
       - name: Fix MainActivity (Biometrics Support)
         run: |
-          # تعديل MainActivity عشان البصمة تشتغل
+          # تعديل MainActivity للبصمة
           MAIN="fazlaka_master/android/app/src/main/kotlin/com/fazlaka/master/MainActivity.kt"
           printf 'package com.fazlaka.master\nimport io.flutter.embedding.android.FlutterFragmentActivity\nclass MainActivity : FlutterFragmentActivity()\n' > "$MAIN"
 
