@@ -12,12 +12,12 @@ dependencies:
   
   # Core & UI
   cupertino_icons: ^1.0.6
-  intl: ^0.19.0 # للتواريخ والأرقام
+  intl: ^0.19.0 
   
-  # Database & Storage (بديل SharedPreferences)
+  # Database & Storage
   hive: ^2.2.3
   hive_flutter: ^1.1.0
-  shared_preferences: ^2.2.2 # سنستخدمها لإعدادات بسيطة مثل حالة القفل
+  shared_preferences: ^2.2.2 
   
   # Security
   local_auth: ^2.3.0
@@ -26,7 +26,7 @@ dependencies:
   # POS & Barcode
   mobile_scanner: ^5.1.1
   
-  # Printing (Thermal Printers)
+  # Printing
   blue_thermal_printer: ^1.2.3
   esc_pos_utils: ^1.1.0
   
@@ -44,8 +44,6 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^3.0.0
-  hive_generator: ^2.0.1
-  build_runner: ^2.4.8
 
 flutter:
   uses-material-design: true
