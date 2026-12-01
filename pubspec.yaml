@@ -31,7 +31,7 @@ dependencies:
   esc_pos_utils: ^1.1.0
   
   # Network (MikroTik)
-  mikrotik_api: ^1.0.0
+  mikrotik_api: ^1.1.0
   
   # Google Drive Backup
   google_sign_in: ^6.2.1
