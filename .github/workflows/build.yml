@@ -1,0 +1,39 @@
+name: Build Fazlaka Master APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: 'stable'
+
+      - name: Fix App Name to Fazlaka Master
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          sed -i 's/android:label="[^"]*"/android:label="Fazlaka Master"/' "$MANIFEST"
+
+      - name: Build APK
+        run: |
+          flutter pub get
+          sed -i "s/^android {/android {\n    namespace 'com.example.blue_thermal_printer'/" ~/.pub-cache/hosted/pub.dev/blue_thermal_printer-*/android/build.gradle || true
+          flutter build apk --release
+          
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fazlaka-Master-Release
+          path: build/app/outputs/flutter-apk/app-release.apk
