@@ -66,3 +66,19 @@ class DbService {
     await box.put('is_locked', isLocked);
   }
 }
+// ===== المبيعات =====
+static Future<void> addSale(Sale sale) async {
+  final box = Hive.box(salesBox);
+  await box.put(sale.id, sale.toMap());
+}
+
+static List<Sale> getSales() {
+  final box = Hive.box(salesBox);
+  return box.values.map((e) => Sale.fromMap(e)).toList();
+}
+
+// ===== إضافة محفظة جديدة =====
+static Future<void> addWallet(Wallet wallet) async {
+  final box = Hive.box(walletsBox);
+  await box.put(wallet.id, wallet.toMap());
+}
