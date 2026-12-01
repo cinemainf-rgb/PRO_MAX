@@ -7,7 +7,6 @@ import '../../core/services/db_service.dart';
 import '../../data/models/product.dart';
 import '../../data/models/sale.dart';
 import '../../data/models/sale_item.dart';
-import '../../data/models/wallet.dart';
 
 class PosScreen extends StatefulWidget {
   const PosScreen({super.key});
@@ -69,12 +68,11 @@ class _PosScreenState extends State<PosScreen> {
   void _openScanner() {
     Navigator.push(context, MaterialPageRoute(builder: (context) => const BarcodeScannerScreen())).then((scannedCode) {
       if (scannedCode != null && scannedCode is String) {
-        final product = _products.firstWhere((p) => p.barcode == scannedCode, orElse: () => throw 'NotFound');
-        // لو لقينا المنتج
         try {
+          final product = _products.firstWhere((p) => p.barcode == scannedCode);
           _addToCart(product);
         } catch (e) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('المنتج مش موجود في المخزون'), backgroundColor: AppColors.error));
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('الباركود ده مش موجود في المخزون'), backgroundColor: AppColors.error));
         }
       }
     });
@@ -97,7 +95,7 @@ class _PosScreenState extends State<PosScreen> {
       ),
       body: Row(
         children: [
-          // الجزء الشمال: المنتجات (بياخد 60%)
+          // الجزء الشمال: المنتجات
           Expanded(
             flex: 6,
             child: Column(
@@ -114,7 +112,9 @@ class _PosScreenState extends State<PosScreen> {
                   ),
                 ),
                 Expanded(
-                  child: GridView.builder(
+                  child: filteredProducts.isEmpty 
+                    ? const Center(child: Text('لا يوجد منتجات', style: TextStyle(color: AppColors.textSecondary)))
+                    : GridView.builder(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 2,
@@ -155,7 +155,7 @@ class _PosScreenState extends State<PosScreen> {
             ),
           ),
           
-          // الجزء اليمين: السلة (بياخد 40%)
+          // الجزء اليمين: السلة
           Expanded(
             flex: 4,
             child: Container(
@@ -196,9 +196,9 @@ class _PosScreenState extends State<PosScreen> {
                   ),
                   Container(
                     padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
+                    decoration: const BoxDecoration(
                       color: AppColors.background,
-                      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
+                      borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
                     ),
                     child: Column(
                       children: [
@@ -262,8 +262,8 @@ class _PosScreenState extends State<PosScreen> {
               TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء', style: TextStyle(color: Colors.white54))),
               ElevatedButton(
                 onPressed: () async {
-                  _processSale(selectedMethod);
-                  Navigator.pop(context);
+                  await _processSale(selectedMethod);
+                  if (context.mounted) Navigator.pop(context);
                 },
                 child: const Text('تأكيد الدفع'),
               )
@@ -279,7 +279,7 @@ class _PosScreenState extends State<PosScreen> {
     for (var item in _cart) {
       var p = _products.firstWhere((e) => e.id == item.productId);
       p.qty -= item.qty;
-      await DbService.addProduct(p); // تحديث المنتج في Hive
+      await DbService.addProduct(p); // تحديث المنتج في قاعدة البيانات
     }
 
     // 2. إضافة الفلوس للخزنة أو المحفظة
@@ -287,14 +287,13 @@ class _PosScreenState extends State<PosScreen> {
       double currentCash = DbService.getCash();
       await DbService.setCash(currentCash + _cartTotal);
     } else {
-      // تحديث المحفظة
       var wallets = DbService.getWallets();
       var w = wallets.firstWhere((e) => e.id == payMethod);
       w.balance += _cartTotal;
       await DbService.addWallet(w);
     }
 
-    // 3. تسجيل الفاتورة
+    // 3. تسجيل الفاتورة في قاعدة البيانات
     final sale = Sale(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       items: List.from(_cart),
@@ -303,9 +302,9 @@ class _PosScreenState extends State<PosScreen> {
       time: DateFormat('HH:mm').format(DateTime.now()),
       payMethod: payMethod,
     );
-    // await DbService.addSale(sale); // محتاج تضيف الدالة دي في DbService
+    await DbService.addSale(sale); // تم التفعيل هنا
 
-    // 4. تفريغ السلة
+    // 4. تفريغ السلة وتحديث الشاشة
     setState(() {
       _cart.clear();
       _loadProducts(); 
