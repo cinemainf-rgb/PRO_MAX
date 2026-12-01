@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'core/theme/app_theme.dart';
-// import 'features/auth/lock_screen.dart'; // هنفعله في المرحلة الجاية
+import 'core/services/db_service.dart';
+import 'features/auth/lock_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // هنا هنعمل تهيئة لـ Hive بعدين لما نبدأ نستخدمه
+  
+  // تشغيل قاعدة البيانات
+  await DbService.init(); 
   
   runApp(const FazlakaMasterApp());
 }
@@ -18,16 +21,7 @@ class FazlakaMasterApp extends StatelessWidget {
       title: 'Fazlaka Master',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
-      // هنخلي البداية شاشة بسيطة لحد ما نعمل شاشة القفل
-      home: const Scaffold(
-        body: Center(
-          child: Text(
-            'FAZLAKA MASTER\nجاهز للانطلاق! 🚀',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.white, fontSize: 24),
-          ),
-        ),
-      ),
+      home: const LockScreen(), // يبدأ بشاشة القفل
     );
   }
 }
