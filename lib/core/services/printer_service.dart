@@ -1,19 +1,18 @@
-import 'package:blue_thermal_printer/blue_thermal_printer.dart';
+import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 import 'package:esc_pos_utils/esc_pos_utils.dart';
 
 class PrinterService {
-  BlueThermalPrinter bluetooth = BlueThermalPrinter.instance;
+  Future<List<BluetoothInfo>> getDevices() async => await PrintBluetoothThermal.pairedBluetooths;
 
-  Future<List<BluetoothDevice>> getDevices() async => await bluetooth.getBondedDevices();
-  Future<bool> connect(BluetoothDevice d) async {
-    bool? c = await bluetooth.isConnected;
-    if (c == true) return true;
-    await bluetooth.connect(d);
-    return true;
+  Future<bool> connect(BluetoothInfo d) async {
+    final ok = await PrintBluetoothThermal.connect(macPrinterAddress: d.macAdress);
+    return ok;
   }
-  Future<void> disconnect() async => await bluetooth.disconnect();
 
-  Future<List<int>> _buildReceipt({required String storeName, required List<Map<String, dynamic>> items, required double total, required String date}) async {
+  Future<void> disconnect() async => await PrintBluetoothThermal.disconnect();
+  Future<bool> get isConnected async => await PrintBluetoothThermal.connectionStatus;
+
+  Future<List<int>> _buildReceipt({required List<Map<String, dynamic>> items, required double total, required String date}) async {
     const paper = PaperSize.mm58;
     final profile = await CapabilityProfile.load();
     final p = Generator(paper, profile);
@@ -52,12 +51,12 @@ class PrinterService {
   }
 
   Future<void> printReceipt({required List<Map<String, dynamic>> items, required double total, required String date}) async {
-    final bytes = await _buildReceipt(storeName: 'FAZLAKA PAY', items: items, total: total, date: date);
-    await bluetooth.writeBytes(bytes);
+    final bytes = await _buildReceipt(items: items, total: total, date: date);
+    await PrintBluetoothThermal.writeBytes(bytes);
   }
 
   Future<void> printVoucher({required String code, required int price, required String quota, required String date}) async {
     final bytes = await _buildVoucher(code: code, price: price, quota: quota, date: date);
-    await bluetooth.writeBytes(bytes);
+    await PrintBluetoothThermal.writeBytes(bytes);
   }
 }
