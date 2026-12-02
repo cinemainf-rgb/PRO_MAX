@@ -57,12 +57,23 @@ jobs:
       - name: Patch Blue Thermal Printer Namespace
         run: |
           cd fazlaka_master
-          FILE=$(find ~/.pub-cache -path "*blue_thermal_printer-*/android/build.gradle" | head -n 1)
-          echo "Patching $FILE"
-          if ! grep -q "namespace" "$FILE"; then
-            sed -i 's/android {/android {\n    namespace "com.kakzaki.blue_thermal_printer"/' "$FILE"
-          fi
-          cat "$FILE"
+          python3 - << 'PY'
+          import pathlib
+          files = list(pathlib.Path.home().glob(".pub-cache/hosted/pub.dev/blue_thermal_printer-*/android/build.gradle"))
+          print(f"Found: {files}")
+          for f in files:
+              text = f.read_text()
+              print("--- BEFORE ---")
+              print(text[:500])
+              if "namespace" not in text:
+                  text = text.replace("android {", 'android {\n    namespace "com.kakzaki.blue_thermal_printer"', 1)
+                  f.write_text(text)
+                  print("Patched!")
+              else:
+                  print("Already has namespace, skipping")
+              print("--- AFTER ---")
+              print(f.read_text()[:500])
+          PY
 
       - name: Build APK
         run: |
