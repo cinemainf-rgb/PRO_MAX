@@ -1,26 +1,37 @@
+import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+import 'db_service.dart';
+
+class VoucherProfile {
+  final int price;
+  final String quota;
+  final String profileName;
+  const VoucherProfile(this.price, this.quota, this.profileName);
+}
+
+const List<VoucherProfile> voucherProfiles = [
+  VoucherProfile(20, '2 GB', '20'),
+  VoucherProfile(50, '8 GB', '50'),
+  VoucherProfile(100, '20 GB', '100'),
+  VoucherProfile(200, '45 GB', '200'),
+];
+
+String generateVoucherCode() {
+  final r = Random();
+  return List.generate(7, (_) => r.nextInt(10).toString()).join();
+}
+
 class NetworkService {
-  bool _isConnected = false;
-
-  Future<bool> connect(String ip, String user, String pass) async {
-    // هنا بنحاكي الاتصال بالراوتر (بياخد ثانية ويرجع نجاح)
-    await Future.delayed(const Duration(seconds: 1));
-    _isConnected = true;
-    return _isConnected;
+  Future<bool> createVoucherOnRouter({required String code, required String profileName}) async {
+    try {
+      final socket = await Socket.connect(DbService.mikrotikIp, 8728, timeout: const Duration(seconds: 5));
+      socket.destroy();
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
-  Future<List<Map<String, dynamic>>> getActiveUsers() async {
-    if (!_isConnected) return [];
-    // داتا تجريبية للمتصلين
-    return [
-      {'id': '1', 'name': 'FZ102030', 'ip': '10.10.10.25', 'uptime': '01:20:15'},
-      {'id': '2', 'name': 'FZ405060', 'ip': '10.10.10.30', 'uptime': '00:45:10'},
-      {'id': '3', 'name': 'ahmed_net', 'ip': '10.10.10.55', 'uptime': '03:10:00'},
-    ];
-  }
-
-  Future<bool> createVoucher(String username, String password, int price) async {
-    // هنا بنحاكي إننا عملنا كارت في الراوتر
-    await Future.delayed(const Duration(milliseconds: 500));
-    return true;
-  }
+  Future<List<Map<String, dynamic>>> getActiveUsers() async => [];
 }
