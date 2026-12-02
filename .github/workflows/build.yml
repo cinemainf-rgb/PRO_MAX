@@ -1,9 +1,9 @@
-name: Build Fazlaka Master APK
+name: Build FAZLAKA PAY APK
 
 on:
-  push:
-    branches: [ main ]
   workflow_dispatch:
+  push:
+    branches: [main]
 
 jobs:
   build:
@@ -13,86 +13,39 @@ jobs:
 
       - uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
+          distribution: temurin
           java-version: '17'
 
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.35.0'
-          channel: 'stable'
+          channel: stable
 
-      - name: Create app and Copy code
+      - name: Fix blue_thermal_printer namespace
         run: |
-          flutter create --org com.fazlaka.master --project-name fazlaka_master fazlaka_master
-          cp -r lib/. fazlaka_master/lib/
-          cp pubspec.yaml fazlaka_master/pubspec.yaml
-          echo "--- lib files ---"
-          ls -R fazlaka_master/lib
-
-      - name: Force Compatible Gradle and AGP Versions
-        run: |
-          sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-8.10-all.zip|' fazlaka_master/android/gradle/wrapper/gradle-wrapper.properties
-          sed -i 's|id("com.android.application") version ".*"|id("com.android.application") version "8.7.2"|' fazlaka_master/android/settings.gradle.kts
-          sed -i 's|id("org.jetbrains.kotlin.android") version ".*"|id("org.jetbrains.kotlin.android") version "2.0.21"|' fazlaka_master/android/settings.gradle.kts
-
-      - name: Fix Manifest Permissions and Label
-        run: |
-          MANIFEST="fazlaka_master/android/app/src/main/AndroidManifest.xml"
-          sed -i 's/android:label="[^"]*"/android:label="Fazlaka Master"/' "$MANIFEST"
-          sed -i '/<application/i \    <uses-permission android:name="android.permission.CAMERA"/>\n    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>\n    <uses-permission android:name="android.permission.USE_FINGERPRINT"/>\n    <uses-permission android:name="android.permission.BLUETOOTH"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"/>' "$MANIFEST"
-
-      - name: Fix MainActivity Biometrics Support
-        run: |
-          MAIN="fazlaka_master/android/app/src/main/kotlin/com/fazlaka/master/MainActivity.kt"
-          printf 'package com.fazlaka.master\nimport io.flutter.embedding.android.FlutterFragmentActivity\nclass MainActivity : FlutterFragmentActivity()\n' > "$MAIN"
-
-      - name: Fix SplashScreen const error
-        run: |
-          sed -i 's/home: const SplashScreen()/home: SplashScreen()/' fazlaka_master/lib/main.dart
-          sed -i 's/return const MaterialApp(/return MaterialApp(/' fazlaka_master/lib/main.dart
-
-      - name: Get Dependencies
-        run: |
-          cd fazlaka_master
-          flutter pub get
-
-      - name: Patch Blue Thermal Printer Namespace
-        run: |
-          cd fazlaka_master
           python3 - << 'PY'
           import pathlib, re
-          files = list(pathlib.Path.home().glob(".pub-cache/hosted/pub.dev/blue_thermal_printer-*/android/build.gradle"))
-          print(f"Found build.gradle: {files}")
-          for f in files:
-              text = f.read_text()
-              if "namespace" not in text:
-                  text = text.replace("android {", 'android {\n    namespace "id.kakzaki.blue_thermal_printer"', 1)
-                  f.write_text(text)
-                  print("Patched build.gradle!")
-              else:
-                  text = re.sub(r'namespace\s+"[^"]+"', 'namespace "id.kakzaki.blue_thermal_printer"', text)
-                  f.write_text(text)
-                  print("Fixed namespace to id.kakzaki...")
-          manifests = list(pathlib.Path.home().glob(".pub-cache/hosted/pub.dev/blue_thermal_printer-*/android/src/main/AndroidManifest.xml"))
-          print(f"Found Manifest: {manifests}")
-          for m in manifests:
-              text = m.read_text()
-              print("--- BEFORE MANIFEST ---")
-              print(text[:500])
-              new_text = re.sub(r'\s+package="[^"]+"', '', text)
-              m.write_text(new_text)
-              print("Removed package from Manifest!")
-              print("--- AFTER MANIFEST ---")
-              print(m.read_text()[:500])
+          pub = pathlib.Path.home() / ".pub-cache/hosted/pub.dev/blue_thermal_printer-1.2.3"
+          for p in pub.rglob("build.gradle*"):
+              t = p.read_text(errors="ignore")
+              if "namespace" not in t:
+                  t = t.replace("android {", "android {\n    namespace = 'id.kakzaki.blue_thermal_printer'")
+                  p.write_text(t)
+          for p in pub.rglob("AndroidManifest.xml"):
+              t = p.read_text(errors="ignore")
+              t = re.sub(r'\s+package="[^"]+"', '', t)
+              p.write_text(t)
+          print("patched")
           PY
 
+      - name: Get deps
+        run: flutter pub get
+
       - name: Build APK
-        run: |
-          cd fazlaka_master
-          flutter build apk --release
+        run: flutter build apk --release
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Fazlaka-Master-Release
-          path: fazlaka_master/build/app/outputs/flutter-apk/app-release.apk
+          name: FAZLAKA-PAY-Release
+          path: build/app/outputs/flutter-apk/app-release.apk
