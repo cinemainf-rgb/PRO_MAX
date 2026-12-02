@@ -29,10 +29,7 @@ jobs:
           
       - name: Force Compatible Gradle & AGP Versions
         run: |
-          # 1. تحديث Gradle Wrapper
           sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-8.10-all.zip|' fazlaka_master/android/gradle/wrapper/gradle-wrapper.properties
-          
-          # 2. تحديث إصدارات AGP و Kotlin في ملف settings.gradle.kts
           sed -i 's|id("com.android.application") version ".*"|id("com.android.application") version "8.7.2"|' fazlaka_master/android/settings.gradle.kts
           sed -i 's|id("org.jetbrains.kotlin.android") version ".*"|id("org.jetbrains.kotlin.android") version "2.0.21"|' fazlaka_master/android/settings.gradle.kts
           
@@ -47,14 +44,15 @@ jobs:
           MAIN="fazlaka_master/android/app/src/main/kotlin/com/fazlaka/master/MainActivity.kt"
           printf 'package com.fazlaka.master\nimport io.flutter.embedding.android.FlutterFragmentActivity\nclass MainActivity : FlutterFragmentActivity()\n' > "$MAIN"
 
-      - name: Fix Blue Thermal Printer Namespace (Kotlin DSL)
+      - name: Fix Blue Thermal Printer Namespace (projectsEvaluated)
         run: |
           GRADLE_FILE="fazlaka_master/android/build.gradle.kts"
+          # استخدام projectsEvaluated لضمان التوقيت الصحيح
           echo "" >> "$GRADLE_FILE"
-          echo "subprojects {" >> "$GRADLE_FILE"
-          echo "    afterEvaluate {" >> "$GRADLE_FILE"
-          echo "        if (project.plugins.hasPlugin(\"com.android.library\") || project.plugins.hasPlugin(\"com.android.application\")) {" >> "$GRADLE_FILE"
-          echo "            project.extensions.configure<com.android.build.gradle.BaseExtension> {" >> "$GRADLE_FILE"
+          echo "gradle.projectsEvaluated {" >> "$GRADLE_FILE"
+          echo "    allprojects {" >> "$GRADLE_FILE"
+          echo "        if (plugins.hasPlugin(\"com.android.library\") || plugins.hasPlugin(\"com.android.application\")) {" >> "$GRADLE_FILE"
+          echo "            extensions.configure<com.android.build.gradle.BaseExtension> {" >> "$GRADLE_FILE"
           echo "                if (namespace == null) {" >> "$GRADLE_FILE"
           echo "                    namespace = project.group.toString()" >> "$GRADLE_FILE"
           echo "                }" >> "$GRADLE_FILE"
