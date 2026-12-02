@@ -4,6 +4,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:intl/intl.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/services/db_service.dart';
+import '../../core/services/printer_service.dart'; // خدمة الطباعة
 import '../../data/models/product.dart';
 import '../../data/models/sale.dart';
 import '../../data/models/sale_item.dart';
@@ -18,6 +19,9 @@ class _PosScreenState extends State<PosScreen> {
   List<Product> _products = [];
   List<SaleItem> _cart = [];
   String _searchQuery = "";
+  
+  // خدمة الطباعة
+  final PrinterService _printerService = PrinterService();
 
   @override
   void initState() {
@@ -302,16 +306,33 @@ class _PosScreenState extends State<PosScreen> {
       time: DateFormat('HH:mm').format(DateTime.now()),
       payMethod: payMethod,
     );
-    await DbService.addSale(sale); // تم التفعيل هنا
+    await DbService.addSale(sale);
 
-    // 4. تفريغ السلة وتحديث الشاشة
+    // 4. محاولة طباعة الفاتورة
+    try {
+      bool? isConnected = await _printerService.bluetooth.isConnected;
+      if (isConnected == true) {
+        await _printerService.printReceipt(
+          storeName: 'FAZLAKA MASTER',
+          items: sale.items.map((e) => {'name': e.name, 'qty': e.qty, 'price': e.price}).toList(),
+          total: sale.total,
+          date: '${sale.date} ${sale.time}',
+        );
+      }
+    } catch (e) {
+      debugPrint('Printer Error: $e');
+    }
+
+    // 5. تفريغ السلة وتحديث الشاشة
     setState(() {
       _cart.clear();
       _loadProducts(); 
     });
 
     HapticFeedback.heavyImpact();
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تمت عملية البيع بنجاح ✅'), backgroundColor: AppColors.success));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تمت عملية البيع بنجاح ✅'), backgroundColor: AppColors.success));
+    }
   }
 }
 
