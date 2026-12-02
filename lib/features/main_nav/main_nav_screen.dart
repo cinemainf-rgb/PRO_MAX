@@ -12,42 +12,25 @@ class MainNavScreen extends StatefulWidget {
 }
 
 class _MainNavScreenState extends State<MainNavScreen> {
-  int _currentIndex = 0;
-
-  final List<Widget> _screens = [
-    const DashboardScreen(),
-    const PosScreen(),
-    const NetworkScreen(),
-    const SettingsScreen(),
-  ];
-
+  int _i = 0;
+  final _pages = const [DashboardScreen(), PosScreen(), NetworkScreen(), SettingsScreen()];
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _screens,
-      ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          boxShadow: [
-            BoxShadow(color: Colors.black.withOpacity(0.5), blurRadius: 20, offset: const Offset(0, -5))
-          ]
-        ),
-        child: BottomNavigationBar(
-          backgroundColor: AppColors.card,
-          selectedItemColor: AppColors.gold,
-          unselectedItemColor: AppColors.textSecondary,
-          currentIndex: _currentIndex,
-          type: BottomNavigationBarType.fixed,
-          onTap: (index) => setState(() => _currentIndex = index),
-          items: const [
-            BottomNavigationBarItem(icon: Icon(Icons.home_filled), label: 'الرئيسية'),
-            BottomNavigationBarItem(icon: Icon(Icons.point_of_sale), label: 'الكاشير'),
-            BottomNavigationBarItem(icon: Icon(Icons.router), label: 'الشبكة'),
-            BottomNavigationBarItem(icon: Icon(Icons.settings), label: 'المزيد'),
-          ],
-        ),
+      body: _pages[_i],
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _i,
+        onTap: (v) => setState(() => _i = v),
+        type: BottomNavigationBarType.fixed,
+        backgroundColor: AppColors.card,
+        selectedItemColor: AppColors.gold,
+        unselectedItemColor: Colors.white54,
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.dashboard), label: 'لوحة'),
+          BottomNavigationBarItem(icon: Icon(Icons.point_of_sale), label: 'كاشير'),
+          BottomNavigationBarItem(icon: Icon(Icons.wifi), label: 'شبكة'),
+          BottomNavigationBarItem(icon: Icon(Icons.settings), label: 'المزيد'),
+        ],
       ),
     );
   }
