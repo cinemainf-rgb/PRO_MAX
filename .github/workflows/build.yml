@@ -44,28 +44,29 @@ jobs:
           MAIN="fazlaka_master/android/app/src/main/kotlin/com/fazlaka/master/MainActivity.kt"
           printf 'package com.fazlaka.master\nimport io.flutter.embedding.android.FlutterFragmentActivity\nclass MainActivity : FlutterFragmentActivity()\n' > "$MAIN"
 
-      - name: Download Packages (Pub Get)
+      # 🛠️ الحل الهندسي الأكيد: حقن أمر في ملف البناء الرئيسي
+      - name: Fix Namespace (Gradle Script Injection)
         run: |
-          cd fazlaka_master
-          flutter pub get
-
-      # 🛠️ الحل الجذري: التعديل المباشر على ملف المكتبة في السيرفر
-      - name: Patch Blue Thermal Printer Namespace (Direct Injection)
-        run: |
-          PRINTER_GRADLE="/home/runner/.pub-cache/hosted/pub.dev/blue_thermal_printer-1.2.3/android/build.gradle"
+          BUILD_FILE="fazlaka_master/android/build.gradle.kts"
           
-          if [ -f "$PRINTER_GRADLE" ]; then
-            # إضافة السطر جوه بلوك الأندرويد
-            sed -i '/android {/a \    namespace "com.kakzaki.blue_thermal_printer"' "$PRINTER_GRADLE"
-            echo "✅ Namespace injected successfully into Blue Thermal Printer."
-          else
-            echo "❌ File not found!"
-            exit 1
-          fi
+          # إضافة كود Gradle يغصب كل المكتبات تاخد namespace
+          echo "" >> "$BUILD_FILE"
+          echo "subprojects {" >> "$BUILD_FILE"
+          echo "    afterEvaluate {" >> "$BUILD_FILE"
+          echo "        if (plugins.hasPlugin(\"com.android.application\") || plugins.hasPlugin(\"com.android.library\")) {" >> "$BUILD_FILE"
+          echo "            extensions.findByType(com.android.build.gradle.BaseExtension::class.java)?.let { androidExt ->" >> "$BUILD_FILE"
+          echo "                if (androidExt.namespace == null) {" >> "$BUILD_FILE"
+          echo "                    androidExt.namespace = \"com.fazlaka.${'$'}{project.name}\"" >> "$BUILD_FILE"
+          echo "                }" >> "$BUILD_FILE"
+          echo "            }" >> "$BUILD_FILE"
+          echo "        }" >> "$BUILD_FILE"
+          echo "    }" >> "$BUILD_FILE"
+          echo "}" >> "$BUILD_FILE"
 
       - name: Build APK
         run: |
           cd fazlaka_master
+          flutter pub get
           flutter build apk --release
           
       - name: Upload APK
