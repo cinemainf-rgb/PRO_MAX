@@ -24,8 +24,10 @@ jobs:
       - name: Create app and Copy code
         run: |
           flutter create --org com.fazlaka.master --project-name fazlaka_master fazlaka_master
-          cp -r lib/* fazlaka_master/lib/
+          cp -r lib/. fazlaka_master/lib/
           cp pubspec.yaml fazlaka_master/pubspec.yaml
+          echo "--- lib files ---"
+          ls -R fazlaka_master/lib
 
       - name: Force Compatible Gradle & AGP Versions
         run: |
