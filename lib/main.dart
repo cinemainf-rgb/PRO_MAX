@@ -1,20 +1,24 @@
 import 'package:flutter/material.dart';
-import 'features/main_nav/main_nav.dart';
+import 'core/services/db_service.dart';
+import 'core/theme/app_theme.dart';
+import 'features/lock/lock_screen.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const FazlakaApp());
+  await DbService.init();
+  runApp(const FazlakaPayApp());
 }
 
-class FazlakaApp extends StatelessWidget {
-  const FazlakaApp({super.key});
+class FazlakaPayApp extends StatelessWidget {
+  const FazlakaPayApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      debugShowCheckedModeBanner: false,
       title: 'FAZLAKA PAY',
-      home: const MainNav(),
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.darkTheme,
+      home: const LockScreen(),
     );
   }
 }
