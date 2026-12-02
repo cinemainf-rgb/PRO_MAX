@@ -23,28 +23,38 @@ jobs:
           
       - name: Create app and Copy code
         run: |
-          # 1. إنشاء مشروع فلاتر جديد
           flutter create --org com.fazlaka.master --project-name fazlaka_master fazlaka_master
-          
-          # 2. نسخ الكود والـ pubspec
           cp -r lib/* fazlaka_master/lib/
           cp pubspec.yaml fazlaka_master/pubspec.yaml
           
       - name: Fix Android Manifest (Permissions & Label)
         run: |
           MANIFEST="fazlaka_master/android/app/src/main/AndroidManifest.xml"
-          
-          # تغيير اسم التطبيق
           sed -i 's/android:label="[^"]*"/android:label="Fazlaka Master"/' "$MANIFEST"
-          
-          # إضافة الصلاحيات (كاميرا، بصمة، بلوتوث)
           sed -i '/<application/i \    <uses-permission android:name="android.permission.CAMERA"/>\n    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>\n    <uses-permission android:name="android.permission.USE_FINGERPRINT"/>\n    <uses-permission android:name="android.permission.BLUETOOTH"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"/>' "$MANIFEST"
 
       - name: Fix MainActivity (Biometrics Support)
         run: |
-          # تعديل MainActivity للبصمة
           MAIN="fazlaka_master/android/app/src/main/kotlin/com/fazlaka/master/MainActivity.kt"
           printf 'package com.fazlaka.master\nimport io.flutter.embedding.android.FlutterFragmentActivity\nclass MainActivity : FlutterFragmentActivity()\n' > "$MAIN"
+
+      # 🛠️ الخطوة دي هي الحل الأكيد لمشكلة الطابعة
+      - name: Fix Blue Thermal Printer Namespace
+        run: |
+          GRADLE_FILE="fazlaka_master/android/app/build.gradle"
+          # إجبار المشروع على إضافة namespace للمكتبات الناقصة
+          echo "" >> "$GRADLE_FILE"
+          echo "subprojects {" >> "$GRADLE_FILE"
+          echo "    afterEvaluate { project ->" >> "$GRADLE_FILE"
+          echo "        if (project.hasProperty('android')) {" >> "$GRADLE_FILE"
+          echo "            project.android {" >> "$GRADLE_FILE"
+          echo "                if (namespace == null) {" >> "$GRADLE_FILE"
+          echo "                    namespace project.group" >> "$GRADLE_FILE"
+          echo "                }" >> "$GRADLE_FILE"
+          echo "            }" >> "$GRADLE_FILE"
+          echo "        }" >> "$GRADLE_FILE"
+          echo "    }" >> "$GRADLE_FILE"
+          echo "}" >> "$GRADLE_FILE"
 
       - name: Build APK
         run: |
