@@ -9,7 +9,8 @@ class PrinterService {
     return ok;
   }
 
-  Future<void> disconnect() async => await PrintBluetoothThermal.disconnect();
+  Future<void> disconnect() async => await PrintBluetoothThermal.disconnect;
+
   Future<bool> get isConnected async => await PrintBluetoothThermal.connectionStatus;
 
   Future<List<int>> _buildReceipt({required List<Map<String, dynamic>> items, required double total, required String date}) async {
