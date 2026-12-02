@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'features/splash/splash_screen.dart';
+import 'features/main_nav/main_nav.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -14,7 +14,7 @@ class FazlakaApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'FAZLAKA PAY',
-      home: const SplashScreen(),
+      home: const MainNav(),
     );
   }
 }
