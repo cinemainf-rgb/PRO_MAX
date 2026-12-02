@@ -1,4 +1,4 @@
-import 'package:blue_thermal_printer/blue_thermal_printer.dart';
+import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/services/printer_service.dart';
@@ -14,13 +14,13 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   final _printer = PrinterService();
-  List<BluetoothDevice> _devices = [];
+  List<BluetoothInfo> _devices = [];
   bool _loading = false;
   bool _connected = false;
 
   @override
   void initState() { super.initState(); _check(); }
-  Future<void> _check() async { final c = await _printer.bluetooth.isConnected; setState(() => _connected = c ?? false); }
+  Future<void> _check() async { final c = await _printer.isConnected; setState(() => _connected = c); }
 
   Future<void> _getDevices() async {
     setState(() => _loading = true);
@@ -39,7 +39,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ? const SizedBox(height: 50, child: Center(child: CircularProgressIndicator(color: AppColors.gold)))
           : _devices.isEmpty
               ? const Text('لا يوجد طابعات - تأكد من البلوتوث', style: TextStyle(color: Colors.white70))
-              : SizedBox(width: double.maxFinite, child: ListView.builder(shrinkWrap: true, itemCount: _devices.length, itemBuilder: (_, i) => ListTile(title: Text(_devices[i].name ?? 'Unknown', style: const TextStyle(color: Colors.white)), onTap: () async { Navigator.pop(context); final ok = await _printer.connect(_devices[i]); setState(() => _connected = ok); }))),
+              : SizedBox(width: double.maxFinite, child: ListView.builder(shrinkWrap: true, itemCount: _devices.length, itemBuilder: (_, i) => ListTile(title: Text(_devices[i].name, style: const TextStyle(color: Colors.white)), subtitle: Text(_devices[i].macAdress, style: const TextStyle(color: Colors.white54)), onTap: () async { Navigator.pop(context); final ok = await _printer.connect(_devices[i]); setState(() => _connected = ok); }))),
       actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('اغلاق'))],
     ));
   }
