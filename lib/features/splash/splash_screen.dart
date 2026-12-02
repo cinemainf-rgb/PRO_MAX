@@ -13,9 +13,10 @@ class _SplashScreenState extends State<SplashScreen> {
     super.initState();
     Future.delayed(const Duration(seconds: 2), () {
       if (!mounted) return;
-      // بعد ثانيتين هيفضل على نفس شاشة الـ Splash
-      // لما تقولي الـ Splash المفروض يروح لفين، هظبطلك السطر ده
-      // مثال: Auth أو MainNav أو Dashboard
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const TempHomeScreen()),
+      );
     });
   }
 
@@ -36,6 +37,24 @@ class _SplashScreenState extends State<SplashScreen> {
             SizedBox(height: 20),
             CircularProgressIndicator(),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+// شاشة مؤقتة جوه نفس الملف، عشان منحتاجش أي مسار تاني
+// لما تعمل شاشة الـ MainNav الحقيقية، هنبدل السطر اللي فوق بيها
+class TempHomeScreen extends StatelessWidget {
+  const TempHomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      body: Center(
+        child: Text(
+          'الرئيسية - Fazlaka Master',
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
         ),
       ),
     );
