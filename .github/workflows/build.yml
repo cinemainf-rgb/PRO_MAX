@@ -31,20 +31,20 @@ jobs:
 
       - name: Force Compatible Gradle & AGP Versions
         run: |
-          sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-8.10-all.zip|' fazlaka_master/android/gradle/wrapper/gradle-wrapper.properties
-          sed -i 's|id("com.android.application") version ".*"|id("com.android.application") version "8.7.2"|' fazlaka_master/android/settings.gradle.kts
-          sed -i 's|id("org.jetbrains.kotlin.android") version ".*"|id("org.jetbrains.kotlin.android") version "2.0.21"|' fazlaka_master/android/settings.gradle.kts
+          sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-8.10-all.zip|' fazlaka_master/【entity-android¦canonical_name=Android】/gradle/wrapper/gradle-wrapper.properties
+          sed -i 's|id("com.【entity-android¦canonical_name=Android】.application") version ".*"|id("com.【entity-android¦canonical_name=Android】.application") version "8.7.2"|' fazlaka_master/【entity-android¦canonical_name=Android】/settings.gradle.kts
+          sed -i 's|id("org.jetbrains.kotlin.【entity-android¦canonical_name=Android】") version ".*"|id("org.jetbrains.kotlin.【entity-android¦canonical_name=Android】") version "2.0.21"|' fazlaka_master/【entity-android¦canonical_name=Android】/settings.gradle.kts
 
-      - name: Fix Android Manifest (Permissions & Label)
+      - name: Fix 【entity-Android¦canonical_name=Android】 Manifest (Permissions & Label)
         run: |
-          MANIFEST="fazlaka_master/android/app/src/main/AndroidManifest.xml"
-          sed -i 's/android:label="[^"]*"/android:label="Fazlaka Master"/' "$MANIFEST"
-          sed -i '/<application/i \    <uses-permission android:name="android.permission.CAMERA"/>\n    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>\n    <uses-permission android:name="android.permission.USE_FINGERPRINT"/>\n    <uses-permission android:name="android.permission.BLUETOOTH"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"/>' "$MANIFEST"
+          MANIFEST="fazlaka_master/【entity-android¦canonical_name=Android】/app/src/main/AndroidManifest.xml"
+          sed -i 's/【entity-android¦canonical_name=Android】:label="[^"]*"/【entity-android¦canonical_name=Android】:label="Fazlaka Master"/' "$MANIFEST"
+          sed -i '/<application/i \    <uses-permission 【entity-android¦canonical_name=Android】:name="【entity-android¦canonical_name=Android】.permission.CAMERA"/>\n    <uses-permission 【entity-android¦canonical_name=Android】:name="【entity-android¦canonical_name=Android】.permission.USE_BIOMETRIC"/>\n    <uses-permission 【entity-android¦canonical_name=Android】:name="【entity-android¦canonical_name=Android】.permission.USE_FINGERPRINT"/>\n    <uses-permission 【entity-android¦canonical_name=Android】:name="【entity-android¦canonical_name=Android】.permission.BLUETOOTH"/>\n    <uses-permission 【entity-android¦canonical_name=Android】:name="【entity-android¦canonical_name=Android】.permission.BLUETOOTH_ADMIN"/>\n    <uses-permission 【entity-android¦canonical_name=Android】:name="【entity-android¦canonical_name=Android】.permission.BLUETOOTH_CONNECT"/>\n    <uses-permission 【entity-android¦canonical_name=Android】:name="【entity-android¦canonical_name=Android】.permission.BLUETOOTH_SCAN"/>' "$MANIFEST"
 
       - name: Fix MainActivity (Biometrics Support)
         run: |
-          MAIN="fazlaka_master/android/app/src/main/kotlin/com/fazlaka/master/MainActivity.kt"
-          printf 'package com.fazlaka.master\nimport io.flutter.embedding.android.FlutterFragmentActivity\nclass MainActivity : FlutterFragmentActivity()\n' > "$MAIN"
+          MAIN="fazlaka_master/【entity-android¦canonical_name=Android】/app/src/main/kotlin/com/fazlaka/master/MainActivity.kt"
+          printf 'package com.fazlaka.master\nimport io.flutter.embedding.【entity-android¦canonical_name=Android】.FlutterFragmentActivity\nclass MainActivity : FlutterFragmentActivity()\n' > "$MAIN"
 
       - name: Fix SplashScreen const error
         run: |
@@ -60,21 +60,33 @@ jobs:
         run: |
           cd fazlaka_master
           python3 - << 'PY'
-          import pathlib
+          import pathlib, re
+          # 1. صلّح الـ build.gradle
           files = list(pathlib.Path.home().glob(".pub-cache/hosted/pub.dev/blue_thermal_printer-*/android/build.gradle"))
-          print(f"Found: {files}")
+          print(f"Found build.gradle: {files}")
           for f in files:
               text = f.read_text()
-              print("--- BEFORE ---")
-              print(text[:500])
               if "namespace" not in text:
-                  text = text.replace("android {", 'android {\n    namespace "com.kakzaki.blue_thermal_printer"', 1)
+                  text = text.replace("android {", 'android {\n    namespace "id.kakzaki.blue_thermal_printer"', 1)
                   f.write_text(text)
-                  print("Patched!")
+                  print("Patched build.gradle!")
               else:
-                  print("Already has namespace, skipping")
-              print("--- AFTER ---")
-              print(f.read_text()[:500])
+                  text = re.sub(r'namespace\s+"[^"]+"', 'namespace "id.kakzaki.blue_thermal_printer"', text)
+                  f.write_text(text)
+                  print("Fixed namespace to id.kakzaki...")
+
+          # 2. امسح الـ package من الـ AndroidManifest.xml
+          manifests = list(pathlib.Path.home().glob(".pub-cache/hosted/pub.dev/blue_thermal_printer-*/android/src/main/AndroidManifest.xml"))
+          print(f"Found Manifest: {manifests}")
+          for m in manifests:
+              text = m.read_text()
+              print("--- BEFORE MANIFEST ---")
+              print(text[:500])
+              new_text = re.sub(r'\s+package="[^"]+"', '', text)
+              m.write_text(new_text)
+              print("Removed package from Manifest!")
+              print("--- AFTER MANIFEST ---")
+              print(m.read_text()[:500])
           PY
 
       - name: Build APK
