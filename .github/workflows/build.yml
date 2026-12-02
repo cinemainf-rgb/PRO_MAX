@@ -21,6 +21,11 @@ jobs:
           flutter-version: '3.35.0'
           channel: stable
 
+      - name: Check files
+        run: |
+          ls -la
+          cat pubspec.yaml
+
       - name: Get deps
         run: flutter pub get
 
