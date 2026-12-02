@@ -27,6 +27,14 @@ jobs:
           cp -r lib/* fazlaka_master/lib/
           cp pubspec.yaml fazlaka_master/pubspec.yaml
           
+      - name: Update Gradle and AGP versions
+        run: |
+          # تحديث إصدار Gradle Wrapper
+          sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-8.7-all.zip|' fazlaka_master/android/gradle/wrapper/gradle-wrapper.properties
+          
+          # تحديث إصدار Android Gradle Plugin (AGP)
+          sed -i 's|com.android.tools.build:gradle:.*|com.android.tools.build:gradle:8.5.0|' fazlaka_master/android/build.gradle
+          
       - name: Fix Android Manifest (Permissions & Label)
         run: |
           MANIFEST="fazlaka_master/android/app/src/main/AndroidManifest.xml"
@@ -38,11 +46,9 @@ jobs:
           MAIN="fazlaka_master/android/app/src/main/kotlin/com/fazlaka/master/MainActivity.kt"
           printf 'package com.fazlaka.master\nimport io.flutter.embedding.android.FlutterFragmentActivity\nclass MainActivity : FlutterFragmentActivity()\n' > "$MAIN"
 
-      # 🛠️ الخطوة دي هي الحل الأكيد لمشكلة الطابعة
       - name: Fix Blue Thermal Printer Namespace
         run: |
           GRADLE_FILE="fazlaka_master/android/app/build.gradle"
-          # إجبار المشروع على إضافة namespace للمكتبات الناقصة
           echo "" >> "$GRADLE_FILE"
           echo "subprojects {" >> "$GRADLE_FILE"
           echo "    afterEvaluate { project ->" >> "$GRADLE_FILE"
