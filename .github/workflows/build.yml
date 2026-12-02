@@ -44,27 +44,28 @@ jobs:
           MAIN="fazlaka_master/android/app/src/main/kotlin/com/fazlaka/master/MainActivity.kt"
           printf 'package com.fazlaka.master\nimport io.flutter.embedding.android.FlutterFragmentActivity\nclass MainActivity : FlutterFragmentActivity()\n' > "$MAIN"
 
-      - name: Fix Blue Thermal Printer Namespace (projectsEvaluated)
+      - name: Download Packages (Pub Get)
         run: |
-          GRADLE_FILE="fazlaka_master/android/build.gradle.kts"
-          # استخدام projectsEvaluated لضمان التوقيت الصحيح
-          echo "" >> "$GRADLE_FILE"
-          echo "gradle.projectsEvaluated {" >> "$GRADLE_FILE"
-          echo "    allprojects {" >> "$GRADLE_FILE"
-          echo "        if (plugins.hasPlugin(\"com.android.library\") || plugins.hasPlugin(\"com.android.application\")) {" >> "$GRADLE_FILE"
-          echo "            extensions.configure<com.android.build.gradle.BaseExtension> {" >> "$GRADLE_FILE"
-          echo "                if (namespace == null) {" >> "$GRADLE_FILE"
-          echo "                    namespace = project.group.toString()" >> "$GRADLE_FILE"
-          echo "                }" >> "$GRADLE_FILE"
-          echo "            }" >> "$GRADLE_FILE"
-          echo "        }" >> "$GRADLE_FILE"
-          echo "    }" >> "$GRADLE_FILE"
-          echo "}" >> "$GRADLE_FILE"
+          cd fazlaka_master
+          flutter pub get
+
+      # 🛠️ الحل الجذري: التعديل المباشر على ملف المكتبة في السيرفر
+      - name: Patch Blue Thermal Printer Namespace (Direct Injection)
+        run: |
+          PRINTER_GRADLE="/home/runner/.pub-cache/hosted/pub.dev/blue_thermal_printer-1.2.3/android/build.gradle"
+          
+          if [ -f "$PRINTER_GRADLE" ]; then
+            # إضافة السطر جوه بلوك الأندرويد
+            sed -i '/android {/a \    namespace "com.kakzaki.blue_thermal_printer"' "$PRINTER_GRADLE"
+            echo "✅ Namespace injected successfully into Blue Thermal Printer."
+          else
+            echo "❌ File not found!"
+            exit 1
+          fi
 
       - name: Build APK
         run: |
           cd fazlaka_master
-          flutter pub get
           flutter build apk --release
           
       - name: Upload APK
