@@ -1,3 +1,10 @@
+// ضيف الاستيراد ده فوق
+import '../wallets/wallets_screen.dart';
+import '../reports/reports_screen.dart';
+
+// وجوه الـ build، غير الأزرار دي:
+_buildTile(Icons.account_balance_wallet, 'المحافظ والخزنة', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletsScreen()))),
+_buildTile(Icons.analytics, 'التقارير والأرباح', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportsScreen()))),
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../inventory/inventory_screen.dart';
