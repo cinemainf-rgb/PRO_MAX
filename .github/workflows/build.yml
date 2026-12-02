@@ -10,29 +10,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      
+
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
-          
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.35.0'
           channel: 'stable'
-          
+
       - name: Create app and Copy code
         run: |
           flutter create --org com.fazlaka.master --project-name fazlaka_master fazlaka_master
           cp -r lib/* fazlaka_master/lib/
           cp pubspec.yaml fazlaka_master/pubspec.yaml
-          
+
       - name: Force Compatible Gradle & AGP Versions
         run: |
           sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-8.10-all.zip|' fazlaka_master/android/gradle/wrapper/gradle-wrapper.properties
           sed -i 's|id("com.android.application") version ".*"|id("com.android.application") version "8.7.2"|' fazlaka_master/android/settings.gradle.kts
           sed -i 's|id("org.jetbrains.kotlin.android") version ".*"|id("org.jetbrains.kotlin.android") version "2.0.21"|' fazlaka_master/android/settings.gradle.kts
-          
+
       - name: Fix Android Manifest (Permissions & Label)
         run: |
           MANIFEST="fazlaka_master/android/app/src/main/AndroidManifest.xml"
@@ -44,31 +44,31 @@ jobs:
           MAIN="fazlaka_master/android/app/src/main/kotlin/com/fazlaka/master/MainActivity.kt"
           printf 'package com.fazlaka.master\nimport io.flutter.embedding.android.FlutterFragmentActivity\nclass MainActivity : FlutterFragmentActivity()\n' > "$MAIN"
 
-      # 🛠️ الحل الهندسي الأكيد: حقن أمر في ملف البناء الرئيسي
-      - name: Fix Namespace (Gradle Script Injection)
+      - name: Fix SplashScreen const error
         run: |
-          BUILD_FILE="fazlaka_master/android/build.gradle.kts"
-          
-          # إضافة كود Gradle يغصب كل المكتبات تاخد namespace
-          echo "" >> "$BUILD_FILE"
-          echo "subprojects {" >> "$BUILD_FILE"
-          echo "    afterEvaluate {" >> "$BUILD_FILE"
-          echo "        if (plugins.hasPlugin(\"com.android.application\") || plugins.hasPlugin(\"com.android.library\")) {" >> "$BUILD_FILE"
-          echo "            extensions.findByType(com.android.build.gradle.BaseExtension::class.java)?.let { androidExt ->" >> "$BUILD_FILE"
-          echo "                if (androidExt.namespace == null) {" >> "$BUILD_FILE"
-          echo "                    androidExt.namespace = \"com.fazlaka.${'$'}{project.name}\"" >> "$BUILD_FILE"
-          echo "                }" >> "$BUILD_FILE"
-          echo "            }" >> "$BUILD_FILE"
-          echo "        }" >> "$BUILD_FILE"
-          echo "    }" >> "$BUILD_FILE"
-          echo "}" >> "$BUILD_FILE"
+          sed -i 's/home: const SplashScreen()/home: SplashScreen()/' fazlaka_master/lib/main.dart
+          sed -i 's/return const MaterialApp(/return MaterialApp(/' fazlaka_master/lib/main.dart
+
+      - name: Get Dependencies
+        run: |
+          cd fazlaka_master
+          flutter pub get
+
+      - name: Patch Blue Thermal Printer Namespace
+        run: |
+          cd fazlaka_master
+          FILE=$(find ~/.pub-cache -path "*blue_thermal_printer-*/android/build.gradle" | head -n 1)
+          echo "Patching $FILE"
+          if ! grep -q "namespace" "$FILE"; then
+            sed -i 's/android {/android {\n    namespace "com.kakzaki.blue_thermal_printer"/' "$FILE"
+          fi
+          cat "$FILE"
 
       - name: Build APK
         run: |
           cd fazlaka_master
-          flutter pub get
           flutter build apk --release
-          
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
