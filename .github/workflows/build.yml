@@ -21,23 +21,6 @@ jobs:
           flutter-version: '3.35.0'
           channel: stable
 
-      - name: Fix blue_thermal_printer namespace
-        run: |
-          python3 - << 'PY'
-          import pathlib, re
-          pub = pathlib.Path.home() / ".pub-cache/hosted/pub.dev/blue_thermal_printer-1.2.3"
-          for p in pub.rglob("build.gradle*"):
-              t = p.read_text(errors="ignore")
-              if "namespace" not in t:
-                  t = t.replace("android {", "android {\n    namespace = 'id.kakzaki.blue_thermal_printer'")
-                  p.write_text(t)
-          for p in pub.rglob("AndroidManifest.xml"):
-              t = p.read_text(errors="ignore")
-              t = re.sub(r'\s+package="[^"]+"', '', t)
-              p.write_text(t)
-          print("patched")
-          PY
-
       - name: Get deps
         run: flutter pub get
 
