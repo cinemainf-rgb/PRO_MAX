@@ -27,13 +27,13 @@ jobs:
           cp -r lib/* fazlaka_master/lib/
           cp pubspec.yaml fazlaka_master/pubspec.yaml
           
-      - name: Update Gradle and AGP versions
+      - name: Force Compatible Gradle & AGP Versions
         run: |
-          # تحديث إصدار Gradle Wrapper
-          sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-8.7-all.zip|' fazlaka_master/android/gradle/wrapper/gradle-wrapper.properties
+          # تحديث Gradle Wrapper
+          sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-8.10-all.zip|' fazlaka_master/android/gradle/wrapper/gradle-wrapper.properties
           
-          # تحديث إصدار Android Gradle Plugin (AGP)
-          sed -i 's|com.android.tools.build:gradle:.*|com.android.tools.build:gradle:8.5.0|' fazlaka_master/android/build.gradle
+          # تحديث Android Gradle Plugin (AGP) في ملف build.gradle الرئيسي
+          sed -i 's|com.android.tools.build:gradle:.*|com.android.tools.build:gradle:8.7.2|' fazlaka_master/android/build.gradle
           
       - name: Fix Android Manifest (Permissions & Label)
         run: |
