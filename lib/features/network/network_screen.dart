@@ -21,22 +21,19 @@ class _NetworkScreenState extends State<NetworkScreen> {
   int _cardsCount = 1;
   bool _isLoading = false;
 
-  // دالة الاتصال بالراوتر (محاكاة)
   Future<void> _connect() async {
     setState(() => _isLoading = true);
-    await Future.delayed(const Duration(seconds: 1)); // محاكاة وقت الاتصال
+    await Future.delayed(const Duration(seconds: 1)); 
     setState(() {
       _isConnected = true;
       _isLoading = false;
     });
   }
 
-  // دالة إنشاء الكروت
   Future<void> _createCards() async {
     setState(() => _isLoading = true);
     double totalCost = (_selectedPrice * _cardsCount).toDouble();
     
-    // تحديد المدة بناءً على السعر
     String duration = '30d';
     if (_selectedPrice == 20) duration = '3d';
     if (_selectedPrice == 50) duration = '15d';
@@ -44,7 +41,6 @@ class _NetworkScreenState extends State<NetworkScreen> {
     for (int i = 0; i < _cardsCount; i++) {
       String cardUser = 'FZ${DateTime.now().millisecondsSinceEpoch.toString().substring(8)}${i}';
       
-      // حفظ الكارت في الداتابيز
       final card = NetCard(
         id: DateTime.now().millisecondsSinceEpoch.toString() + i.toString(),
         username: cardUser,
@@ -52,12 +48,11 @@ class _NetworkScreenState extends State<NetworkScreen> {
         price: _selectedPrice.toDouble(),
         duration: duration,
         createdAt: DateFormat('yyyy-MM-dd HH:mm').format(DateTime.now()),
-        expiresAt: '', // هنحسبها بعدين لما نضيف منطق الوقت
+        expiresAt: '', 
       );
       await DbService.saveNetCard(card);
     }
 
-    // 🌟 الربط المالي: زيادة الخزنة وتسجيل العملية
     double currentCash = DbService.getCash();
     await DbService.setCash(currentCash + totalCost);
 
@@ -67,7 +62,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
       type: 'SALE',
       description: 'بيع $_cardsCount كارت نت فئة $_selectedPrice',
       amount: totalCost,
-      fee: totalCost, // الربح هنا هو سعر الكارت
+      fee: totalCost, 
       date: DateFormat('yyyy-MM-dd').format(DateTime.now()),
       time: DateFormat('HH:mm').format(DateTime.now()),
       monthKey: DbService.getCurrentMonthKey(),
