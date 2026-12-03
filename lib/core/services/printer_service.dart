@@ -13,10 +13,33 @@ class PrinterService {
 
   Future<bool> disconnect() async => await PrintBluetoothThermal.disconnect;
 
-  Future<bool> printReceipt(String text) async {
+  Future<bool> printReceipt({String? text, List<dynamic>? items, dynamic total}) async {
     final connected = await isConnected;
     if (!connected) return false;
-    return await PrintBluetoothThermal.writeBytes(text.codeUnits);
+
+    String out;
+    if (text != null) {
+      out = text;
+    } else if (items != null) {
+      final buf = StringBuffer('FAZLAKA PAY\n----------------\n');
+      for (final it in items) {
+        try {
+          final name = (it as dynamic).name ?? it.toString();
+          final qty = (it as dynamic).qty ?? 1;
+          final price = (it as dynamic).price ?? 0;
+          buf.writeln('$name x$qty = $price');
+        } catch (_) {
+          buf.writeln(it.toString());
+        }
+      }
+      buf.writeln('----------------');
+      buf.writeln('Total: $total EGP');
+      buf.writeln('\n\n');
+      out = buf.toString();
+    } else {
+      return false;
+    }
+    return await PrintBluetoothThermal.writeBytes(out.codeUnits);
   }
 
   Future<bool> printVoucher({
@@ -32,6 +55,6 @@ class PrinterService {
         'Price: $price EGP\n'
         'Date: $date\n'
         '----------------\n\n\n';
-    return await printReceipt(receipt);
+    return await printReceipt(text: receipt);
   }
 }
