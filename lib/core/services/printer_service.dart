@@ -6,7 +6,7 @@ class PrinterService {
   Future<bool> connect() async {
     final paired = await PrintBluetoothThermal.pairedBluetooths;
     if (paired.isEmpty) return false;
-    return await PrintBluetoothThermal.connect(macPrinterAddress: paired.first.macAddress);
+    return await PrintBluetoothThermal.connect(macPrinterAddress: paired.first.macAdress);
   }
 
   Future<void> printReceipt({required List<SaleItem> items, required double total}) async {
