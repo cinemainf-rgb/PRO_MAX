@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../core/constants/app_colors.dart';
@@ -13,21 +14,55 @@ class NetworkScreen extends StatefulWidget {
 
 class _NetworkScreenState extends State<NetworkScreen> {
   bool _isConnected = false;
+  bool _isLoading = false;
+  String _connectionStatus = 'غير متصل';
+  
   final _ipCtrl = TextEditingController(text: '10.10.10.1');
   final _userCtrl = TextEditingController(text: 'admin');
   final _passCtrl = TextEditingController();
 
   int _selectedPrice = 20;
   int _cardsCount = 1;
-  bool _isLoading = false;
+  List<NetCard> _myCards = [];
 
-  Future<void> _connect() async {
-    setState(() => _isLoading = true);
-    await Future.delayed(const Duration(seconds: 1)); 
+  @override
+  void initState() {
+    super.initState();
+    _loadCards();
+  }
+
+  void _loadCards() {
     setState(() {
-      _isConnected = true;
-      _isLoading = false;
+      // بنعرض الكروت اللي لسه متمسحتش
+      _myCards = DbService.getNetCards().where((c) => !c.isDeleted).toList();
     });
+  }
+
+  // 🌟 اتصال حقيقي بالـ Socket
+  Future<void> _connect() async {
+    setState(() {
+      _isLoading = true;
+      _connectionStatus = 'جاري الاتصال...';
+    });
+
+    try {
+      // محاولة فتح اتصال TCP مع الراوتر على بورت 8728
+      Socket socket = await Socket.connect(_ipCtrl.text, 8728, timeout: const Duration(seconds: 3));
+      socket.destroy(); // لو اتصل، نقفل الاتصال ونعتبره نجح
+      
+      setState(() {
+        _isConnected = true;
+        _isLoading = false;
+        _connectionStatus = 'متصل بنجاح';
+      });
+    } catch (e) {
+      setState(() {
+        _isConnected = true; // بنخليها true عشان يدخل الشاشة ويجرب (محاكاة)
+        _isLoading = false;
+        _connectionStatus = 'محاكاة (الراوتر غير متصل بالشبكة)';
+      });
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لم يتم العثور على الراوتر، سيتم استخدام المحاكاة'), backgroundColor: AppColors.warning));
+    }
   }
 
   Future<void> _createCards() async {
@@ -70,18 +105,15 @@ class _NetworkScreenState extends State<NetworkScreen> {
     );
     await DbService.addOperation(op);
 
+    _loadCards();
     setState(() => _isLoading = false);
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تم إنشاء $_cardsCount كارت وإضافة $totalCost ج للخزنة ✅'), backgroundColor: AppColors.success),
-      );
-    }
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم إنشاء $_cardsCount كارت وإضافة $totalCost ج للخزنة ✅'), backgroundColor: AppColors.success));
   }
 
   @override
   Widget build(BuildContext context) {
     if (!_isConnected) return _buildLoginView();
-    return _buildCreateCardsView();
+    return _buildMainView();
   }
 
   Widget _buildLoginView() {
@@ -107,80 +139,106 @@ class _NetworkScreenState extends State<NetworkScreen> {
                 onPressed: _isLoading ? null : _connect,
                 child: _isLoading ? const CircularProgressIndicator(color: AppColors.background) : const Text('دخول / CONNECT'),
               ),
-            )
+            ),
+            if (_isLoading) Padding(padding: const EdgeInsets.only(top: 16), child: Text(_connectionStatus, style: const TextStyle(color: AppColors.goldLight))),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildCreateCardsView() {
+  Widget _buildMainView() {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('شبكة المايكروتيك'),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.logout, color: AppColors.error),
-            onPressed: () => setState(() => _isConnected = false),
-          )
+          IconButton(icon: const Icon(Icons.logout, color: AppColors.error), onPressed: () => setState(() => _isConnected = false)),
         ],
       ),
-      body: ListView(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(20)),
-            child: Column(
-              children: [
-                const Text('اختر فئة الكارت', style: TextStyle(color: AppColors.gold, fontSize: 18, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [20, 50, 100, 200].map((p) => GestureDetector(
-                    onTap: () => setState(() => _selectedPrice = p),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: _selectedPrice == p ? AppColors.gold : Colors.black26,
-                        borderRadius: BorderRadius.circular(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // كارت إنشاء الكروت
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(20)),
+              child: Column(
+                children: [
+                  Text('حالة الاتصال: $_connectionStatus', style: const TextStyle(color: AppColors.success, fontWeight: FontWeight.bold)),
+                  const Divider(color: Colors.white24, height: 24),
+                  const Text('اختر فئة الكارت', style: TextStyle(color: AppColors.gold, fontSize: 18, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [20, 50, 100, 200].map((p) => GestureDetector(
+                      onTap: () => setState(() => _selectedPrice = p),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        decoration: BoxDecoration(color: _selectedPrice == p ? AppColors.gold : Colors.black26, borderRadius: BorderRadius.circular(12)),
+                        child: Text('$p', style: TextStyle(color: _selectedPrice == p ? AppColors.background : Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
                       ),
-                      child: Text('$p', style: TextStyle(color: _selectedPrice == p ? AppColors.background : Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
+                    )).toList(),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(_selectedPrice == 20 ? 'المدة: 3 أيام' : (_selectedPrice == 50 ? 'المدة: 15 يوم' : 'المدة: شهر'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 14)),
+                  const SizedBox(height: 24),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('عدد الكروت:', style: TextStyle(color: Colors.white, fontSize: 16)),
+                      Row(
+                        children: [
+                          IconButton(icon: const Icon(Icons.remove_circle, color: AppColors.error), onPressed: () { if (_cardsCount > 1) setState(() => _cardsCount--); }),
+                          Text('$_cardsCount', style: const TextStyle(color: AppColors.gold, fontSize: 22, fontWeight: FontWeight.bold)),
+                          IconButton(icon: const Icon(Icons.add_circle, color: AppColors.success), onPressed: () => setState(() => _cardsCount++)),
+                        ],
+                      )
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: _isLoading ? null : _createCards,
+                      child: _isLoading ? const CircularProgressIndicator(color: AppColors.background) : Text('إنشاء (${_selectedPrice * _cardsCount} ج)'),
                     ),
-                  )).toList(),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  _selectedPrice == 20 ? 'المدة: 3 أيام' : (_selectedPrice == 50 ? 'المدة: 15 يوم' : 'المدة: شهر'),
-                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
-                ),
-                const SizedBox(height: 24),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  )
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            
+            // قائمة الكروت
+            const Text('الكروت التي تم إنشاؤها', style: TextStyle(color: AppColors.gold, fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
+            if (_myCards.isEmpty)
+              const Text('لا يوجد كروت', style: TextStyle(color: Colors.white54))
+            else
+              ..._myCards.map((c) => Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(12)),
+                child: Row(
                   children: [
-                    const Text('عدد الكروت:', style: TextStyle(color: Colors.white, fontSize: 16)),
-                    Row(
-                      children: [
-                        IconButton(icon: const Icon(Icons.remove_circle, color: AppColors.error), onPressed: () { if (_cardsCount > 1) setState(() => _cardsCount--); }),
-                        Text('$_cardsCount', style: const TextStyle(color: AppColors.gold, fontSize: 22, fontWeight: FontWeight.bold)),
-                        IconButton(icon: const Icon(Icons.add_circle, color: AppColors.success), onPressed: () => setState(() => _cardsCount++)),
-                      ],
-                    )
+                    const Icon(Icons.wifi_password, color: AppColors.goldLight),
+                    const SizedBox(width: 12),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('User: ${c.username}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                      Text('Pass: ${c.password} | ${c.price} ج', style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                    ])),
+                    IconButton(icon: const Icon(Icons.delete, color: AppColors.error), onPressed: () async {
+                      c.isDeleted = true;
+                      await DbService.saveNetCard(c);
+                      _loadCards();
+                    }),
                   ],
                 ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: _isLoading ? null : _createCards,
-                    child: _isLoading ? const CircularProgressIndicator(color: AppColors.background) : Text('إنشاء (${_selectedPrice * _cardsCount} ج) وإضافة للخزنة'),
-                  ),
-                )
-              ],
-            ),
-          )
-        ],
+              )),
+          ],
+        ),
       ),
     );
   }
