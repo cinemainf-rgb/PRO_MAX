@@ -21,15 +21,15 @@ class PrinterService {
 
   Future<bool> printVoucher({
     required String code,
-    required double price,
-    required String quota,
-    required String date,
+    required dynamic price,
+    required dynamic quota,
+    required dynamic date,
   }) async {
     final receipt = 'FAZLAKA PAY\n'
         '----------------\n'
         'Code: $code\n'
         'Quota: $quota\n'
-        'Price: ${price.toStringAsFixed(0)} EGP\n'
+        'Price: $price EGP\n'
         'Date: $date\n'
         '----------------\n\n\n';
     return await printReceipt(receipt);
