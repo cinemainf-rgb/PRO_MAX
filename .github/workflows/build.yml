@@ -29,9 +29,7 @@ jobs:
           
       - name: Force Compatible Gradle & AGP Versions
         run: |
-          # تحديث Gradle Wrapper لـ 8.10
           sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-8.10-all.zip|' fazlaka_master/android/gradle/wrapper/gradle-wrapper.properties
-          # تحديث AGP و Kotlin
           sed -i 's|id("com.android.application") version ".*"|id("com.android.application") version "8.7.2"|' fazlaka_master/android/settings.gradle.kts
           sed -i 's|id("org.jetbrains.kotlin.android") version ".*"|id("org.jetbrains.kotlin.android") version "2.0.21"|' fazlaka_master/android/settings.gradle.kts
           
@@ -41,11 +39,22 @@ jobs:
           sed -i 's/android:label="[^"]*"/android:label="Fazlaka Master"/' "$MANIFEST"
           sed -i '/<application/i \    <uses-permission android:name="android.permission.CAMERA"/>\n    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>\n    <uses-permission android:name="android.permission.USE_FINGERPRINT"/>\n    <uses-permission android:name="android.permission.BLUETOOTH"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"/>' "$MANIFEST"
 
+      # 🛠️ التعديل ده عشان نلاقي MainActivity في أي مكان ونعدله
       - name: Fix MainActivity (Biometrics Support)
         run: |
-          # تعديل MainActivity عشان البصمة تشتغل
-          MAIN="fazlaka_master/android/app/src/main/kotlin/com/fazlaka/master/MainActivity.kt"
-          printf 'package com.fazlaka.master\nimport io.flutter.embedding.android.FlutterFragmentActivity\nclass MainActivity : FlutterFragmentActivity()\n' > "$MAIN"
+          # البحث عن ملف MainActivity.kt في أي مسار
+          MAIN_FILE=$(find fazlaka_master/android/app/src/main/kotlin -name "MainActivity.kt")
+          
+          if [ -n "$MAIN_FILE" ]; then
+            # استخراج اسم الباكدج من الملف الأصلي
+            PACKAGE_NAME=$(grep -oP 'package \K.*' "$MAIN_FILE")
+            # إعادة كتابة الملف بـ FlutterFragmentActivity
+            printf "package $PACKAGE_NAME\nimport io.flutter.embedding.android.FlutterFragmentActivity\nclass MainActivity : FlutterFragmentActivity()\n" > "$MAIN_FILE"
+            echo "✅ MainActivity patched successfully at: $MAIN_FILE"
+          else
+            echo "❌ MainActivity.kt not found!"
+            exit 1
+          fi
 
       - name: Build APK
         run: |
