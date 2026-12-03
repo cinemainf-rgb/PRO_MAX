@@ -1,63 +1,42 @@
 import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 import 'package:esc_pos_utils/esc_pos_utils.dart';
+import '../../data/models/sale_item.dart';
 
 class PrinterService {
-  Future<List<BluetoothInfo>> getDevices() async => await PrintBluetoothThermal.pairedBluetooths;
-
-  Future<bool> connect(BluetoothInfo d) async {
-    final ok = await PrintBluetoothThermal.connect(macPrinterAddress: d.macAdress);
-    return ok;
+  Future<bool> connect() async {
+    final paired = await PrintBluetoothThermal.pairedBluetooths;
+    if (paired.isEmpty) return false;
+    return await PrintBluetoothThermal.connect(macPrinterAddress: paired.first.macAddress);
   }
 
-  Future<void> disconnect() async => await PrintBluetoothThermal.disconnect;
-
-  Future<bool> get isConnected async => await PrintBluetoothThermal.connectionStatus;
-
-  Future<List<int>> _buildReceipt({required List<Map<String, dynamic>> items, required double total, required String date}) async {
-    const paper = PaperSize.mm58;
+  Future<void> printReceipt({required List<SaleItem> items, required double total}) async {
     final profile = await CapabilityProfile.load();
-    final p = Generator(paper, profile);
+    final gen = Generator(PaperSize.mm58, profile);
     List<int> bytes = [];
-    bytes += p.text('FAZLAKA PAY', styles: const PosStyles(align: PosAlign.center, bold: true, height: PosTextSize.size2, width: PosTextSize.size2));
-    bytes += p.text(date, styles: const PosStyles(align: PosAlign.center));
-    bytes += p.hr();
-    for (var it in items) {
-      bytes += p.row([PosColumn(text: '${it['name']} x${it['qty']}', width: 8), PosColumn(text: '${it['price']}', width: 4, styles: const PosStyles(align: PosAlign.right))]);
-    }
-    bytes += p.hr();
-    bytes += p.text('الاجمالي: ${total.toStringAsFixed(0)} ج', styles: const PosStyles(align: PosAlign.center, bold: true, height: PosTextSize.size2));
-    bytes += p.text('شكرا لزيارتكم', styles: const PosStyles(align: PosAlign.center));
-    bytes += p.feed(2);
-    bytes += p.cut();
-    return bytes;
-  }
-
-  Future<List<int>> _buildVoucher({required String code, required int price, required String quota, required String date}) async {
-    const paper = PaperSize.mm58;
-    final profile = await CapabilityProfile.load();
-    final p = Generator(paper, profile);
-    List<int> bytes = [];
-    bytes += p.text('FAZLAKA PAY', styles: const PosStyles(align: PosAlign.center, bold: true, height: PosTextSize.size2, width: PosTextSize.size2));
-    bytes += p.text('كارت انترنت', styles: const PosStyles(align: PosAlign.center, bold: true));
-    bytes += p.hr();
-    bytes += p.text('الكود: $code', styles: const PosStyles(align: PosAlign.center, bold: true, height: PosTextSize.size2, width: PosTextSize.size2));
-    bytes += p.text('السعر: $price ج', styles: const PosStyles(align: PosAlign.center, bold: true));
-    bytes += p.text('الكوته: $quota', styles: const PosStyles(align: PosAlign.center, bold: true));
-    bytes += p.text(date, styles: const PosStyles(align: PosAlign.center));
-    bytes += p.hr();
-    bytes += p.text('اليوزر = الباسورد = الكود', styles: const PosStyles(align: PosAlign.center));
-    bytes += p.feed(2);
-    bytes += p.cut();
-    return bytes;
-  }
-
-  Future<void> printReceipt({required List<Map<String, dynamic>> items, required double total, required String date}) async {
-    final bytes = await _buildReceipt(items: items, total: total, date: date);
+    bytes += gen.text('FAZLAKA PAY', styles: const PosStyles(align: PosAlign.center, bold: true, height: PosTextSize.size2, width: PosTextSize.size2));
+    bytes += gen.hr();
+    for (var i in items) { bytes += gen.row([PosColumn(text: i.name, width: 6), PosColumn(text: '${i.qty} x ${i.price}', width: 3, styles: const PosStyles(align: PosAlign.right)), PosColumn(text: '${i.price * i.qty}', width: 3, styles: const PosStyles(align: PosAlign.right))]); }
+    bytes += gen.hr();
+    bytes += gen.text('الاجمالي: $total ج', styles: const PosStyles(align: PosAlign.center, bold: true));
+    bytes += gen.text('شكرا لزيارتك', styles: const PosStyles(align: PosAlign.center));
+    bytes += gen.feed(2);
+    bytes += gen.cut();
     await PrintBluetoothThermal.writeBytes(bytes);
   }
 
   Future<void> printVoucher({required String code, required int price, required String quota, required String date}) async {
-    final bytes = await _buildVoucher(code: code, price: price, quota: quota, date: date);
+    final profile = await CapabilityProfile.load();
+    final gen = Generator(PaperSize.mm58, profile);
+    List<int> bytes = [];
+    bytes += gen.text('FAZLAKA PAY', styles: const PosStyles(align: PosAlign.center, bold: true, height: PosTextSize.size2, width: PosTextSize.size2));
+    bytes += gen.text('كارت $price ج - $quota', styles: const PosStyles(align: PosAlign.center, bold: true));
+    bytes += gen.hr();
+    bytes += gen.text('الكود', styles: const PosStyles(align: PosAlign.center));
+    bytes += gen.text(code, styles: const PosStyles(align: PosAlign.center, bold: true, height: PosTextSize.size2, width: PosTextSize.size2));
+    bytes += gen.text('اليوزر = الباسورد = الكود', styles: const PosStyles(align: PosAlign.center));
+    bytes += gen.text(date, styles: const PosStyles(align: PosAlign.center));
+    bytes += gen.feed(2);
+    bytes += gen.cut();
     await PrintBluetoothThermal.writeBytes(bytes);
   }
 }
