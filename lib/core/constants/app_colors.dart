@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
-
 class AppColors {
-  static const Color background = Color(0xFF0A2A27);
-  static const Color card = Color(0xFF123F3B);
-  static const Color primary = Color(0xFF0F3D3A);
-  static const Color gold = Color(0xFFC9A86A);
-  static const Color goldLight = Color(0xFFE8C87E);
-  static const Color success = Colors.greenAccent;
-  static const Color error = Colors.redAccent;
-  static const Color warning = Colors.orangeAccent;
-  static const Color textPrimary = Colors.white;
-  static const Color textSecondary = Colors.white54;
+  static const background = Color(0xFF0F0F0F);
+  static const card = Color(0xFF1E1E1E);
+  static const gold = Color(0xFFD4AF37);
+  static const goldLight = Color(0xFFFFD700);
+  static const goldDark = Color(0xFF8B6914);
+  static const success = Color(0xFF4CAF50);
+  static const error = Color(0xFFF44336);
+  static const warning = Color(0xFFFF9800);
 }
