@@ -19,14 +19,19 @@ class PrinterService {
     return await PrintBluetoothThermal.writeBytes(text.codeUnits);
   }
 
-  Future<bool> printVoucher(String title, String code, String profile, String price) async {
-    final receipt = '$title\n'
+  Future<bool> printVoucher({
+    required String code,
+    required double price,
+    required String quota,
+    required String date,
+  }) async {
+    final receipt = 'FAZLAKA PAY\n'
         '----------------\n'
         'Code: $code\n'
-        'Profile: $profile\n'
-        'Price: $price EGP\n'
-        '----------------\n'
-        'FAZLAKA PAY\n\n\n';
+        'Quota: $quota\n'
+        'Price: ${price.toStringAsFixed(0)} EGP\n'
+        'Date: $date\n'
+        '----------------\n\n\n';
     return await printReceipt(receipt);
   }
 }
