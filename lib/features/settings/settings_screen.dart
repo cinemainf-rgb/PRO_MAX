@@ -1,11 +1,55 @@
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/services/printer_service.dart';
 import '../wallets/wallets_screen.dart';
 import '../inventory/inventory_screen.dart';
-import '../reports/reports_screen.dart'; // إضافة مسار التقارير
+import '../reports/reports_screen.dart';
 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  bool _isConnecting = false;
+
+  void _showPrinterDialog() async {
+    setState(() => _isConnecting = true);
+    List<Map<String, dynamic>> devices = await PrinterService.getDevices();
+    setState(() => _isConnecting = false);
+
+    if (!mounted) return;
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.card,
+        title: const Text('اختر الطابعة', style: TextStyle(color: AppColors.gold)),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView.builder(
+            shrinkWrap: true,
+            itemCount: devices.length,
+            itemBuilder: (context, index) {
+              final device = devices[index];
+              return ListTile(
+                title: Text(device['name'], style: const TextStyle(color: Colors.white)),
+                onTap: () async {
+                  bool ok = await PrinterService.connect(device['id']);
+                  if (context.mounted) Navigator.pop(context);
+                  if (ok) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم الاتصال بالطابعة ✅'), backgroundColor: AppColors.success));
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('فشل الاتصال ❌'), backgroundColor: AppColors.error));
+                  }
+                },
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -16,16 +60,16 @@ class SettingsScreen extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: [
           _buildSectionTitle('العمليات الأساسية'),
-          _buildTile(Icons.account_balance_wallet, 'المحافظ والخزنة', () {
-            Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletsScreen()));
-          }),
-          _buildTile(Icons.inventory, 'إدارة المخزون', () {
-            Navigator.push(context, MaterialPageRoute(builder: (_) => const InventoryScreen()));
-          }),
-          // تفعيل شاشة التقارير
-          _buildTile(Icons.analytics, 'التقارير والأرباح', () {
-            Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportsScreen()));
-          }),
+          _buildTile(Icons.account_balance_wallet, 'المحافظ والخزنة', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletsScreen()))),
+          _buildTile(Icons.inventory, 'إدارة المخزون', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InventoryScreen()))),
+          _buildTile(Icons.analytics, 'التقارير والأرباح', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportsScreen()))),
+          
+          const SizedBox(height: 24),
+          _buildSectionTitle('الطابعة'),
+          _isConnecting 
+            ? const Center(child: CircularProgressIndicator(color: AppColors.gold))
+            : _buildTile(Icons.print, 'البحث عن طابعة بلوتوث', _showPrinterDialog),
+
           const SizedBox(height: 24),
           _buildSectionTitle('الأمان'),
           _buildTile(Icons.lock, 'قفل التطبيق الآن', () {
@@ -37,10 +81,7 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Widget _buildSectionTitle(String title) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8, right: 8),
-      child: Text(title, style: const TextStyle(color: AppColors.gold, fontSize: 16, fontWeight: FontWeight.bold)),
-    );
+    return Padding(padding: const EdgeInsets.only(bottom: 8, right: 8), child: Text(title, style: const TextStyle(color: AppColors.gold, fontSize: 16, fontWeight: FontWeight.bold)));
   }
 
   Widget _buildTile(IconData icon, String title, VoidCallback onTap) {
