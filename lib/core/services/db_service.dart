@@ -5,6 +5,7 @@ import '../../data/models/wallet.dart';
 import '../../data/models/sale.dart';
 import '../../data/models/wallet_transaction.dart';
 import '../../data/models/voucher.dart';
+import '../../data/models/debt.dart';
 
 class DbService {
   static const String productsBox = 'products';
@@ -14,6 +15,7 @@ class DbService {
   static const String walletTxBox = 'wallet_tx';
   static const String vouchersBox = 'vouchers';
   static const String expensesBox = 'expenses';
+  static const String debtsBox = 'debts';
 
   static Future<void> init() async {
     await Hive.initFlutter();
@@ -24,6 +26,7 @@ class DbService {
     await Hive.openBox(walletTxBox);
     await Hive.openBox(vouchersBox);
     await Hive.openBox(expensesBox);
+    await Hive.openBox(debtsBox);
     await _checkMonthlyClose();
   }
 
@@ -37,11 +40,9 @@ class DbService {
     }
     if (lastMonth != nowMonth) {
       await box.put('last_month', nowMonth);
-      await box.put('monthly_out_reset', true);
     }
   }
 
-  // منتجات
   static List<Product> getProducts() {
     final box = Hive.box(productsBox);
     return box.values.map((e) => Product.fromMap(Map<dynamic, dynamic>.from(e as Map))).toList();
@@ -53,7 +54,6 @@ class DbService {
     try { return getProducts().firstWhere((p) => p.barcode == barcode); } catch (_) { return null; }
   }
 
-  // محافظ
   static List<Wallet> getWallets() {
     final box = Hive.box(walletsBox);
     return box.values.map((e) => Wallet.fromMap(Map<dynamic, dynamic>.from(e as Map))).toList();
@@ -63,21 +63,18 @@ class DbService {
   static Future<void> deleteWallet(String id) async => await Hive.box(walletsBox).delete(id);
   static double get walletsBalance => getWallets().fold(0.0, (s, w) => s + w.balance);
 
-  // حركات محافظ
   static Future<void> addWalletTransaction(WalletTransaction t) async => await Hive.box(walletTxBox).put(t.id, t.toMap());
   static List<WalletTransaction> getWalletTransactions() {
     final box = Hive.box(walletTxBox);
     return box.values.map((e) => WalletTransaction.fromMap(Map<dynamic, dynamic>.from(e as Map))).toList();
   }
 
-  // مبيعات
   static Future<void> addSale(Sale s) async => await Hive.box(salesBox).put(s.id, s.toMap());
   static List<Sale> getSales() {
     final box = Hive.box(salesBox);
     return box.values.map((e) => Sale.fromMap(Map<dynamic, dynamic>.from(e as Map))).toList();
   }
 
-  // كروت
   static Future<void> addVoucher(Voucher v) async => await Hive.box(vouchersBox).put(v.code, v.toMap());
   static Future<void> updateVoucher(Voucher v) async => await addVoucher(v);
   static Future<void> deleteVoucher(String code) async => await Hive.box(vouchersBox).delete(code);
@@ -86,7 +83,14 @@ class DbService {
     return box.values.map((e) => Voucher.fromMap(Map<dynamic, dynamic>.from(e as Map))).toList();
   }
 
-  // مصاريف: {id, section: NETWORK/WALLET/SHOP, amount, note, monthKey, date}
+  static Future<void> addDebt(Debt d) async => await Hive.box(debtsBox).put(d.id, d.toMap());
+  static Future<void> updateDebt(Debt d) async => await addDebt(d);
+  static Future<void> deleteDebt(String id) async => await Hive.box(debtsBox).delete(id);
+  static List<Debt> getDebts() {
+    final box = Hive.box(debtsBox);
+    return box.values.map((e) => Debt.fromMap(Map<dynamic, dynamic>.from(e as Map))).toList();
+  }
+
   static Future<void> addExpense({required String section, required double amount, required String note}) async {
     final now = DateTime.now();
     final id = now.millisecondsSinceEpoch.toString();
@@ -109,7 +113,6 @@ class DbService {
     return getExpenses(section: section).where((e) => e['monthKey'] == monthKey).fold(0.0, (s, e) => s + ((e['amount'] as num?)?.toDouble() ?? 0));
   }
 
-  // كاش
   static double getCash() => (Hive.box(settingsBox).get('cash', defaultValue: 0.0) as num).toDouble();
   static Future<void> setCash(double v) async => await Hive.box(settingsBox).put('cash', v);
   static Future<void> addCash(double v) async => await setCash(getCash() + v);
@@ -117,7 +120,6 @@ class DbService {
   static double get inventoryValue => getProducts().fold(0.0, (s, p) => s + (p.buyPrice * p.qty));
   static double get totalAssets => getCash() + walletsBalance + inventoryValue;
 
-  // ميكروتيك - مع زرار حفظ
   static String get mikrotikIp => Hive.box(settingsBox).get('mikrotik_ip', defaultValue: '') as String;
   static String get mikrotikUser => Hive.box(settingsBox).get('mikrotik_user', defaultValue: '') as String;
   static String get mikrotikPass => Hive.box(settingsBox).get('mikrotik_pass', defaultValue: '') as String;
@@ -135,5 +137,6 @@ class DbService {
       await box.delete('mikrotik_pass');
     }
   }
+
   static String get currentMonthKey => DateFormat('yyyy-MM').format(DateTime.now());
 }
