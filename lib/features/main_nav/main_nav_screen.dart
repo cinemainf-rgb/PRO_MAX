@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
-
-// شاشات مؤقتة (Placeholders) لحد ما نكتب الكود بتاعها في المراحل الجاية
-class DashboardScreen extends StatelessWidget { const DashboardScreen({super.key}); @override Widget build(BuildContext context) => const Scaffold(body: Center(child: Text('الرئيسية', style: TextStyle(color: Colors.white)))); }
-class PosScreen extends StatelessWidget { const PosScreen({super.key}); @override Widget build(BuildContext context) => const Scaffold(body: Center(child: Text('الكاشير', style: TextStyle(color: Colors.white)))); }
-class NetworkScreen extends StatelessWidget { const NetworkScreen({super.key}); @override Widget build(BuildContext context) => const Scaffold(body: Center(child: Text('الشبكة', style: TextStyle(color: Colors.white)))); }
-class SettingsScreen extends StatelessWidget { const SettingsScreen({super.key}); @override Widget build(BuildContext context) => const Scaffold(body: Center(child: Text('الإعدادات', style: TextStyle(color: Colors.white)))); }
+import '../dashboard/dashboard_screen.dart';
+import '../pos/pos_screen.dart';
+import '../network/network_screen.dart';
+import '../settings/settings_screen.dart';
 
 class MainNavScreen extends StatefulWidget {
   const MainNavScreen({super.key});
