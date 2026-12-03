@@ -17,18 +17,42 @@ class _LockScreenState extends State<LockScreen> {
   Future<void> _authenticateBiometrics() async {
     final LocalAuthentication auth = LocalAuthentication();
     try {
+      // 1. التأكد إن الجهاز بيدعم البصمة
       final bool canAuthenticateWithBiometrics = await auth.canCheckBiometrics;
-      if (!canAuthenticateWithBiometrics) return;
+      final bool canAuthenticate = canAuthenticateWithBiometrics || await auth.isDeviceSupported();
 
+      if (!canAuthenticate) {
+        _showErrorMessage('الجهاز لا يدعم البصمة أو لم يتم تفعيلها من الإعدادات');
+        return;
+      }
+
+      // 2. طلب البصمة
       final bool didAuthenticate = await auth.authenticate(
         localizedReason: 'افتح التطبيق باستخدام البصمة',
         options: const AuthenticationOptions(stickyAuth: true, biometricOnly: true),
       );
 
-      if (didAuthenticate) _goHome();
+      if (didAuthenticate) {
+        _goHome();
+      } else {
+        _showErrorMessage('لم يتم التعرف على البصمة، حاول مرة أخرى');
+      }
+    } on PlatformException catch (e) {
+      // هنا هيظهرلك اسم الإيرور الحقيقي لو فيه مشكلة في ملفات الأندرويد
+      _showErrorMessage('خطأ في البصمة: ${e.message}');
     } catch (e) {
-      debugPrint("Auth Error: $e");
+      _showErrorMessage('حدث خطأ غير متوقع: $e');
     }
+  }
+
+  void _showErrorMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message, style: const TextStyle(fontWeight: FontWeight.bold)),
+        backgroundColor: AppColors.error,
+      ),
+    );
   }
 
   void _onKeyPress(String val) {
