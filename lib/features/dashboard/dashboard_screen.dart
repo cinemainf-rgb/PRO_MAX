@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/services/db_service.dart';
-import '../inventory/inventory_screen.dart';
-import '../pos/pos_screen.dart';
-import '../wallets/wallets_screen.dart';
+import '../../core/services/wallet_service.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -15,59 +13,44 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   final _fmt = NumberFormat.currency(symbol: 'ج', decimalDigits: 0);
 
+  double _shopSales(String month) => DbService.getSales().where((s) => s.date.startsWith(month) && !s.items.any((i) => i.productId.startsWith('VOUCHER'))).fold(0.0, (s, x) => s + x.total);
+  double _networkSales(String month) => DbService.getSales().where((s) => s.date.startsWith(month) && s.items.any((i) => i.productId.startsWith('VOUCHER'))).fold(0.0, (s, x) => s + x.total);
+  double _shopProfit(String month) => _shopSales(month) - DbService.getSales().where((s) => s.date.startsWith(month)).fold(0.0, (s, x) => s + 0);
+
   @override
   Widget build(BuildContext context) {
+    final month = DbService.currentMonthKey;
     final cash = DbService.getCash();
     final wallets = DbService.walletsBalance;
     final inv = DbService.inventoryValue;
     final total = DbService.totalAssets;
-    final sales = DbService.getSales();
-
+    final netSales = _networkSales(month);
+    final shopSales = _shopSales(month);
+    final walletProfit = WalletService.monthlyProfit;
+    final netExp = DbService.expensesOf('NETWORK', month);
+    final walletExp = DbService.expensesOf('WALLET', month);
+    final shopExp = DbService.expensesOf('SHOP', month);
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('FAZLAKA PAY')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.gold.withOpacity(0.3))),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('اجمالي الاصول', style: TextStyle(color: Colors.white70)),
-              Text(_fmt.format(total), style: const TextStyle(color: AppColors.goldLight, fontSize: 32, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 12),
-              _row('كاش', cash),
-              _row('محافظ', wallets),
-              _row('مخزون', inv),
-            ]),
-          ),
-          const SizedBox(height: 16),
-          Row(children: [
-            Expanded(child: _btn(Icons.add, 'بيع سريع', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PosScreen())))),
-            const SizedBox(width: 12),
-            Expanded(child: _btn(Icons.inventory, 'مخزون', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InventoryScreen())))),
-            const SizedBox(width: 12),
-            Expanded(child: _btn(Icons.wallet, 'محافظ', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletsScreen())))),
-          ]),
-          const SizedBox(height: 16),
-          const Text('اخر المبيعات', style: TextStyle(color: AppColors.gold, fontWeight: FontWeight.bold, fontSize: 16)),
-          const SizedBox(height: 8),
-          if (sales.isEmpty) const Text('لا يوجد مبيعات', style: TextStyle(color: Colors.white54)),
-          ...sales.reversed.take(10).map((s) => ListTile(
-            tileColor: AppColors.card,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            title: Text('${s.total.toStringAsFixed(0)} ج - ${s.payMethod}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-            subtitle: Text('${s.date} ${s.time}', style: const TextStyle(color: Colors.white54)),
-          )),
-        ],
-      ),
+      appBar: AppBar(title: const Text('لوحة التحكم')),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        Container(padding: const EdgeInsets.all(20), decoration: BoxDecoration(gradient: const LinearGradient(colors: [AppColors.gold, AppColors.goldDark]), borderRadius: BorderRadius.circular(20)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('اجمالي الاصول', style: TextStyle(color: Colors.white70)), Text(_fmt.format(total), style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.bold))])),
+        const SizedBox(height: 12),
+        _row('كاش الدرج', cash),
+        _row('المحافظ', wallets),
+        _row('البضاعة في المخزن', inv),
+        const SizedBox(height: 12),
+        const Text('ارباح الشهر - كل قسم لوحده', style: TextStyle(color: AppColors.gold, fontWeight: FontWeight.bold, fontSize: 16)),
+        const SizedBox(height: 8),
+        _card('شبكة - مبيعات', netSales, 'مصاريف: ${_fmt.format(netExp)} - صافي: ${_fmt.format(netSales - netExp)}'),
+        _card('محافظ - عمولات', walletProfit, 'مصاريف: ${_fmt.format(walletExp)} - صافي: ${_fmt.format(walletProfit - walletExp)}'),
+        _card('محل - مبيعات', shopSales, 'مصاريف: ${_fmt.format(shopExp)}'),
+        const SizedBox(height: 8),
+        const Text('مخزونك بيرحّل من شهر لشهر، والكاش بيرحّل. ليميت المحافظ بيرجع صفر اول الشهر.', style: TextStyle(color: Colors.white54, fontSize: 12)),
+      ]),
     );
   }
 
-  Widget _row(String l, double v) => Padding(padding: const EdgeInsets.only(top: 4), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(l, style: const TextStyle(color: Colors.white70)), Text(_fmt.format(v), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))]));
-
-  Widget _btn(IconData ic, String t, VoidCallback onTap) => InkWell(
-    onTap: onTap,
-    child: Container(padding: const EdgeInsets.symmetric(vertical: 16), decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(16)), child: Column(children: [Icon(ic, color: AppColors.gold), const SizedBox(height: 6), Text(t, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))])),
-  );
+  Widget _row(String t, double v) => Container(margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(12)), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(t, style: const TextStyle(color: Colors.white)), Text(_fmt.format(v), style: const TextStyle(color: AppColors.goldLight, fontWeight: FontWeight.bold))]));
+  Widget _card(String t, double v, String sub) => Container(margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(12)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)), Text(_fmt.format(v), style: const TextStyle(color: AppColors.goldLight, fontSize: 22, fontWeight: FontWeight.bold)), Text(sub, style: const TextStyle(color: Colors.white54))]));
 }
