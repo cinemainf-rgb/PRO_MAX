@@ -1,8 +1,10 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'dart:math';
 import '../../core/constants/app_colors.dart';
 import '../../core/services/db_service.dart';
+import '../../core/services/mikrotik_service.dart';
+import '../../core/services/printer_service.dart';
 import '../../data/models/operation.dart';
 import '../../data/models/net_card.dart';
 
@@ -13,6 +15,8 @@ class NetworkScreen extends StatefulWidget {
 }
 
 class _NetworkScreenState extends State<NetworkScreen> {
+  final MikrotikService _mikrotik = MikrotikService();
+  
   bool _isConnected = false;
   bool _isLoading = false;
   String _connectionStatus = 'غير متصل';
@@ -33,38 +37,31 @@ class _NetworkScreenState extends State<NetworkScreen> {
 
   void _loadCards() {
     setState(() {
-      // بنعرض الكروت اللي لسه متمسحتش
       _myCards = DbService.getNetCards().where((c) => !c.isDeleted).toList();
     });
   }
 
-  // 🌟 اتصال حقيقي بالـ Socket
+  // الاتصال الحقيقي بالراوتر
   Future<void> _connect() async {
     setState(() {
       _isLoading = true;
       _connectionStatus = 'جاري الاتصال...';
     });
 
-    try {
-      // محاولة فتح اتصال TCP مع الراوتر على بورت 8728
-      Socket socket = await Socket.connect(_ipCtrl.text, 8728, timeout: const Duration(seconds: 3));
-      socket.destroy(); // لو اتصل، نقفل الاتصال ونعتبره نجح
-      
-      setState(() {
-        _isConnected = true;
-        _isLoading = false;
-        _connectionStatus = 'متصل بنجاح';
-      });
-    } catch (e) {
-      setState(() {
-        _isConnected = true; // بنخليها true عشان يدخل الشاشة ويجرب (محاكاة)
-        _isLoading = false;
-        _connectionStatus = 'محاكاة (الراوتر غير متصل بالشبكة)';
-      });
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لم يتم العثور على الراوتر، سيتم استخدام المحاكاة'), backgroundColor: AppColors.warning));
+    bool success = await _mikrotik.connect(_ipCtrl.text, _userCtrl.text, _passCtrl.text);
+
+    setState(() {
+      _isLoading = false;
+      _isConnected = success;
+      _connectionStatus = success ? 'متصل بنجاح' : 'فشل الاتصال (تأكد من كلمة السر)';
+    });
+
+    if (!success) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('فشل الاتصال بالراوتر، تأكد من الـ IP والباسورد'), backgroundColor: AppColors.error));
     }
   }
 
+  // إنشاء كروت أرقام فقط بدون حروف
   Future<void> _createCards() async {
     setState(() => _isLoading = true);
     double totalCost = (_selectedPrice * _cardsCount).toDouble();
@@ -74,12 +71,17 @@ class _NetworkScreenState extends State<NetworkScreen> {
     if (_selectedPrice == 50) duration = '15d';
 
     for (int i = 0; i < _cardsCount; i++) {
-      String cardUser = 'FZ${DateTime.now().millisecondsSinceEpoch.toString().substring(8)}${i}';
+      // توليد رقم عشوائي (أرقام فقط)
+      String cardUser = Random().nextInt(99999999).toString();
+      String cardPass = ''; // باسورد فاضي زي ما طلبت
       
+      // محاولة إرسال الكارت للراوتر
+      await _mikrotik.createHotspotUser(cardUser, cardPass, duration);
+
       final card = NetCard(
         id: DateTime.now().millisecondsSinceEpoch.toString() + i.toString(),
         username: cardUser,
-        password: cardUser,
+        password: cardPass,
         price: _selectedPrice.toDouble(),
         duration: duration,
         createdAt: DateFormat('yyyy-MM-dd HH:mm').format(DateTime.now()),
@@ -88,6 +90,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
       await DbService.saveNetCard(card);
     }
 
+    // إضافة المبلغ للخزنة وتسجيل العملية
     double currentCash = DbService.getCash();
     await DbService.setCash(currentCash + totalCost);
 
@@ -153,7 +156,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
       appBar: AppBar(
         title: const Text('شبكة المايكروتيك'),
         actions: [
-          IconButton(icon: const Icon(Icons.logout, color: AppColors.error), onPressed: () => setState(() => _isConnected = false)),
+          IconButton(icon: const Icon(Icons.logout, color: AppColors.error), onPressed: () { _mikrotik.disconnect(); setState(() => _isConnected = false); }),
         ],
       ),
       body: SingleChildScrollView(
@@ -161,7 +164,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // كارت إنشاء الكروت
+            // 1. كارت إنشاء الكروت
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(20)),
@@ -203,7 +206,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
                     width: double.infinity,
                     child: ElevatedButton(
                       onPressed: _isLoading ? null : _createCards,
-                      child: _isLoading ? const CircularProgressIndicator(color: AppColors.background) : Text('إنشاء (${_selectedPrice * _cardsCount} ج)'),
+                      child: _isLoading ? const CircularProgressIndicator(color: AppColors.background) : Text('إنشاء (${_selectedPrice * _cardsCount} ج) وخصم'),
                     ),
                   )
                 ],
@@ -211,8 +214,8 @@ class _NetworkScreenState extends State<NetworkScreen> {
             ),
             const SizedBox(height: 24),
             
-            // قائمة الكروت
-            const Text('الكروت التي تم إنشاؤها', style: TextStyle(color: AppColors.gold, fontSize: 18, fontWeight: FontWeight.bold)),
+            // 2. قائمة الكروت
+            const Text('الكروت التي تم إنشاؤها (المحلية)', style: TextStyle(color: AppColors.gold, fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
             if (_myCards.isEmpty)
               const Text('لا يوجد كروت', style: TextStyle(color: Colors.white54))
@@ -226,9 +229,23 @@ class _NetworkScreenState extends State<NetworkScreen> {
                     const Icon(Icons.wifi_password, color: AppColors.goldLight),
                     const SizedBox(width: 12),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('User: ${c.username}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                      Text('Pass: ${c.password} | ${c.price} ج', style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                      Text('User: ${c.username}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                      Text('Pass: ${c.password.isEmpty ? "بدون" : c.password} | ${c.price} ج', style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                     ])),
+                    // زرار الطباعة
+                    IconButton(
+                      icon: const Icon(Icons.print, color: Colors.blueAccent),
+                      onPressed: () async {
+                        await PrinterService.printNetCard(
+                          username: c.username, 
+                          password: c.password, 
+                          duration: c.duration == '3d' ? '3 أيام' : (c.duration == '15d' ? '15 يوم' : 'شهر'), 
+                          price: c.price
+                        );
+                        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('جاري إرسال الكارت للطابعة...')));
+                      },
+                    ),
+                    // زرار الحذف
                     IconButton(icon: const Icon(Icons.delete, color: AppColors.error), onPressed: () async {
                       c.isDeleted = true;
                       await DbService.saveNetCard(c);
