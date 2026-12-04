@@ -18,23 +18,17 @@ jobs:
           
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.38.4'
+          flutter-version: '3.50.1'
           channel: 'stable'
+          cache: true
           
       - name: Create app and Copy code
         run: |
           flutter create --org com.fazlaka.master --project-name fazlaka_master fazlaka_master
           cp -r lib/* fazlaka_master/lib/
           cp pubspec.yaml fazlaka_master/pubspec.yaml
-          
-      - name: Force Compatible Gradle & AGP Versions
-        run: |
-          # تحديث Gradle Wrapper لـ 8.12
-          sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-8.12-all.zip|' fazlaka_master/android/gradle/wrapper/gradle-wrapper.properties
-          
-          # تحديث AGP و Kotlin
-          sed -i 's|id("com.android.application") version ".*"|id("com.android.application") version "8.9.0"|' fazlaka_master/android/settings.gradle.kts
-          sed -i 's|id("org.jetbrains.kotlin.android") version ".*"|id("org.jetbrains.kotlin.android") version "2.1.0"|' fazlaka_master/android/settings.gradle.kts
+          # لو عندك مجلد assets انقله كمان
+          if [ -d "assets" ]; then cp -r assets fazlaka_master/; fi
           
       - name: Fix Android Manifest (Permissions & Label)
         run: |
@@ -44,7 +38,6 @@ jobs:
 
       - name: Fix MainActivity (Biometrics Support)
         run: |
-          # البحث الآمن عن الملف وتعديله
           MAIN_FILE=$(find fazlaka_master/android/app/src/main/kotlin -name "MainActivity.kt")
           if [ -n "$MAIN_FILE" ]; then
             PACKAGE_NAME=$(grep -oP 'package \K.*' "$MAIN_FILE")
