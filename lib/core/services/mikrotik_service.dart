@@ -1,76 +1,66 @@
-import 'dart:convert';
-import 'dart:io';
-import 'dart:typed_data';
+import 'package:router_os_client/router_os_client.dart';
 
 class MikrotikService {
-  Socket? _socket;
+  RouterOSClient? _client;
   bool _isConnected = false;
 
   bool get isConnected => _isConnected;
 
-  // دالة الاتصال (بتشتغل مع v5.18)
+  // الاتصال الحقيقي (بيستنى الرد الفعلي من الراوتر)
   Future<bool> connect(String host, String username, String password) async {
     try {
-      _socket = await Socket.connect(host, 8728, timeout: const Duration(seconds: 3));
-      _isConnected = true;
+      _client = RouterOSClient(
+        address: host, // الـ IP
+        user: username,
+        password: password,
+        useSsl: false, // v5.18 غالباً مش بيستخدم SSL
+        port: 8728,
+      );
 
-      // إرسال أمر الدخول (في v5.18 بيدعم plain text)
-      _sendCommand(['/login', '=name=$username', '=password=$password']);
-      
-      // قراءة الرد (تقريباً بنستنى ثانية عشان نقرأ)
-      await Future.delayed(const Duration(milliseconds: 500));
-      
-      return true;
+      // دالة login بترجع true لو الباسورد صح و false لو غلط
+      bool loggedIn = await _client!.login();
+      _isConnected = loggedIn;
+      return loggedIn;
     } catch (e) {
       _isConnected = false;
       return false;
     }
   }
 
-  // إرسال الأوامر (بروتوكول RouterOS API)
-  void _sendCommand(List<String> words) {
-    if (_socket == null) return;
-    
-    for (var word in words) {
-      final bytes = utf8.encode(word);
-      final length = bytes.length;
-      
-      if (length < 0x80) {
-        _socket!.add([length]);
-      } else if (length < 0x4000) {
-        _socket!.add([(length >> 8) | 0x80, length & 0xFF]);
-      } else if (length < 0x200000) {
-        _socket!.add([(length >> 16) | 0xC0, (length >> 8) & 0xFF, length & 0xFF]);
-      }
-      _socket!.add(bytes);
-    }
-    _socket!.add([0]); // نهاية الأمر
-  }
-
-  // إغلاق الاتصال
-  void disconnect() {
-    _socket?.destroy();
-    _socket = null;
-    _isConnected = false;
-  }
-
-  // إنشاء مستخدم في الهوت سبوت (وهمي مؤقتاً عشان مفيش قراءة رد كاملة، بس بيتبعت للراوتر بجد)
+  // إنشاء مستخدم في الهوت سبوت
   Future<bool> createHotspotUser(String username, String password, String limitUptime) async {
-    if (!_isConnected) return false;
+    if (!_isConnected || _client == null) return false;
     try {
-      // إرسال الأمر للراوتر
-      _sendCommand([
+      // بنبعت الأمر للراوتر وبنجيب الرد الفعلي
+      await _client!.talk([
         '/ip/hotspot/user/add',
         '=name=$username',
         '=password=$password',
         '=limit-uptime=$limitUptime',
         '=server=all'
       ]);
-      
-      await Future.delayed(const Duration(milliseconds: 500));
-      return true; 
+      return true;
     } catch (e) {
       return false;
     }
+  }
+
+  // قراءة المتصلين حالياً (عشان تضيف قسم المشتركين)
+  Future<List<Map<String, String>>> getActiveUsers() async {
+    if (!_isConnected || _client == null) return [];
+    try {
+      // بنطلب قائمة المتصلين وبنستقبل الرد كقائمة (List)
+      List<Map<String, String>> users = await _client!.talk(['/ip/hotspot/active/print']);
+      return users;
+    } catch (e) {
+      return [];
+    }
+  }
+
+  // قفل الاتصال
+  void disconnect() {
+    _client?.close();
+    _client = null;
+    _isConnected = false;
   }
 }
