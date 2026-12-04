@@ -1,6 +1,6 @@
 import 'package:flutter_thermal_printer/flutter_thermal_printer.dart';
 import 'package:flutter_thermal_printer/utils/printer.dart';
-import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
+import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart'; 
 
 class PrinterService {
   static final FlutterThermalPrinter _thermal = FlutterThermalPrinter.instance;
