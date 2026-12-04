@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
-import '../../core/services/printer_service.dart';
+import '../../core/services/printer_service.dart'; // ✅ الاستدعاء اللي كان ناقص
 import '../wallets/wallets_screen.dart';
 import '../inventory/inventory_screen.dart';
 import '../reports/reports_screen.dart';
@@ -27,25 +27,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: const Text('اختر الطابعة', style: TextStyle(color: AppColors.gold)),
         content: SizedBox(
           width: double.maxFinite,
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: devices.length,
-            itemBuilder: (context, index) {
-              final device = devices[index];
-              return ListTile(
-                title: Text(device['name'], style: const TextStyle(color: Colors.white)),
-                onTap: () async {
-                  bool ok = await PrinterService.connect(device['id']);
-                  if (context.mounted) Navigator.pop(context);
-                  if (ok) {
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم الاتصال بالطابعة ✅'), backgroundColor: AppColors.success));
-                  } else {
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('فشل الاتصال ❌'), backgroundColor: AppColors.error));
-                  }
+          child: devices.isEmpty 
+            ? const Text('لا يوجد طابعات متاحة', style: TextStyle(color: Colors.white54))
+            : ListView.builder(
+                shrinkWrap: true,
+                itemCount: devices.length,
+                itemBuilder: (context, index) {
+                  final device = devices[index];
+                  return ListTile(
+                    leading: const Icon(Icons.print, color: AppColors.goldLight),
+                    title: Text(device['name'], style: const TextStyle(color: Colors.white)),
+                    onTap: () async {
+                      bool ok = await PrinterService.connect(device['id']);
+                      if (context.mounted) Navigator.pop(context);
+                      if (ok) {
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم الاتصال بالطابعة ✅'), backgroundColor: AppColors.success));
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('فشل الاتصال ❌'), backgroundColor: AppColors.error));
+                      }
+                    },
+                  );
                 },
-              );
-            },
-          ),
+              ),
         ),
       ),
     );
