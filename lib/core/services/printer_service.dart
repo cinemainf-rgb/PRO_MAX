@@ -1,6 +1,7 @@
+import 'dart:async';
 import 'package:flutter_thermal_printer/flutter_thermal_printer.dart';
 import 'package:flutter_thermal_printer/utils/printer.dart';
-import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart'; 
+import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 
 class PrinterService {
   static final FlutterThermalPrinter _thermal = FlutterThermalPrinter.instance;
@@ -8,22 +9,31 @@ class PrinterService {
 
   static bool get isConnected => _connectedPrinter != null;
 
-  // جلب طابعات البلوتوث
+  // جلب طابعات البلوتوث - الطريقة الصحيحة للإصدار الجديد
   static Future<List<Printer>> getDevices() async {
+    final completer = Completer<List<Printer>>();
+    late StreamSubscription<List<Printer>> sub;
+
+    // اسمع للـ stream الأول قبل ما تعمل scan
+    sub = _thermal.devicesStream.listen((printers) {
+      if (!completer.isCompleted) {
+        completer.complete(printers);
+      }
+    });
+
     try {
-      // ملاحظة: هذه الدالة ترجع قائمة بالطابعات المتاحة
-      // في الإصدارات الحديثة قد تحتاج لاستخدام stream
-      // للتبسيط، سنستخدم getPrinters
-      await _thermal.getPrinters();
-      // انتظر قليلاً حتى يتم تحديث القائمة (حسب المكتبة)
-      await Future.delayed(const Duration(seconds: 2));
-      // لا توجد طريقة مباشرة لإرجاع القائمة من getPrinters،
-      // لذلك سنعتمد على stream في التطبيق الحقيقي.
-      // لكن للتوضيح، سنفترض أن لدينا قائمة.
-      // في الكود الفعلي، يجب الاستماع إلى devicesStream.
-      return []; // سيتم استبدالها بالطريقة الصحيحة في الكود الكامل
+      await _thermal.getPrinters(
+        connectionTypes: [ConnectionType.BLE, ConnectionType.USB],
+      );
+      // استنى لحد 4 ثواني وجيب أول ليستة توصل
+      return await completer.future.timeout(
+        const Duration(seconds: 4),
+        onTimeout: () => <Printer>[],
+      );
     } catch (e) {
       return [];
+    } finally {
+      await sub.cancel();
     }
   }
 
@@ -50,15 +60,11 @@ class PrinterService {
     if (_connectedPrinter == null) return false;
 
     try {
-      // 1. تحميل ملف تعريف الطابعة
       final profile = await CapabilityProfile.load();
-      // 2. إنشاء مولد الأوامر
       final generator = Generator(PaperSize.mm58, profile);
-      
-      // 3. بناء قائمة البايتات
+
       List<int> bytes = [];
-      
-      // إضافة نص الفاتورة
+
       bytes += generator.text('FAZLAKA MASTER',
           styles: const PosStyles(
             align: PosAlign.center,
@@ -79,9 +85,10 @@ class PrinterService {
       bytes += generator.feed(2);
       bytes += generator.cut();
 
-      // 4. إرسال البايتات للطابعة
-      final success = await _thermal.printData(_connectedPrinter!, bytes);
-      return success;
+      // التصحيح هنا: printData بترجع void في 2.3.0
+      // لو وصلنا هنا من غير exception يبقى الطباعة نجحت
+      await _thermal.printData(_connectedPrinter!, bytes);
+      return true;
     } catch (e) {
       return false;
     }
