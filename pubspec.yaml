@@ -26,7 +26,7 @@ dependencies:
   # POS & Barcode
   mobile_scanner: ^5.1.1
   
-  # Printing (Updated to resolve conflict)
+  # Printing (تم حل التعارض)
   flutter_thermal_printer: ^2.3.0
   esc_pos_utils_plus: ^2.0.4
   
@@ -36,14 +36,6 @@ dependencies:
   # Google Drive Backup
   google_sign_in: ^6.2.1
   googleapis: ^13.1.0
-  
-  # Charts & Reports
-  fl_chart: ^0.66.0
-
-dev_dependencies:
-  flutter_test:
-    sdk: flutter
-  flutter_lints: ^3.0.0
 
 flutter:
   uses-material-design: true
