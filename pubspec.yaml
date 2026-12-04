@@ -26,9 +26,9 @@ dependencies:
   # POS & Barcode
   mobile_scanner: ^5.1.1
   
-  # Printing
-  flutter_thermal_printer: ^1.2.4
-  esc_pos_utils: ^1.1.0
+  # Printing (Updated to resolve conflict)
+  flutter_thermal_printer: ^2.3.0
+  esc_pos_utils_plus: ^2.0.4
   
   # Network (MikroTik v5.18)
   router_os_client: ^2.0.1
