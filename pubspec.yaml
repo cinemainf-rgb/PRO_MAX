@@ -26,12 +26,18 @@ dependencies:
   # POS & Barcode
   mobile_scanner: ^5.1.1
   
-  # Printing (مكتبة حديثة ومتوافقة)
+  # Printing
   flutter_thermal_printer: ^1.1.9
+  
+  # Network (MikroTik v5.18)
+  router_os_client: ^2.0.1
   
   # Google Drive Backup
   google_sign_in: ^6.2.1
   googleapis: ^13.1.0
+  
+  # Charts & Reports
+  fl_chart: ^0.66.0
 
 dev_dependencies:
   flutter_test:
