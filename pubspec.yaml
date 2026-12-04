@@ -27,7 +27,8 @@ dependencies:
   mobile_scanner: ^5.1.1
   
   # Printing
-  flutter_thermal_printer: ^1.1.9
+  flutter_thermal_printer: ^1.2.4
+  esc_pos_utils: ^1.1.0
   
   # Network (MikroTik v5.18)
   router_os_client: ^2.0.1
