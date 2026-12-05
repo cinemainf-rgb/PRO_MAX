@@ -33,24 +33,27 @@ jobs:
         run: |
           python3 << 'PY'
           import pathlib
-          # --- إصلاح printer_service.dart بالكامل ---
+          # --- 1. إصلاح printer_service.dart ---
           p = pathlib.Path("fazlaka_master/lib/core/services/printer_service.dart")
           if p.exists():
               t = p.read_text()
-              # 1. printData بترجع void مش bool
               t = t.replace("final success = await _thermal.printData(_connectedPrinter!, bytes);", "await _thermal.printData(_connectedPrinter!, bytes);")
               t = t.replace("      return success;", "      return true;")
-              # 2. إصلاح getDevices - استبدال الـ return الفاضي
-              t = t.replace("return []; // سيتم استبدالها بالطريقة الصحيحة في الكود الكامل", "return [];")
               p.write_text(t)
               print("printer_service fixed")
-          
-          # --- إصلاح settings_screen.dart ---
+
+          # --- 2. إصلاح settings_screen.dart + إضافة الـ import الناقص ---
           s = pathlib.Path("fazlaka_master/lib/features/settings/settings_screen.dart")
           if s.exists():
               st = s.read_text()
               st = st.replace("List<Map<String, dynamic>> devices", "List<Printer> devices")
               st = st.replace("devices[0]['id']", "devices[0]")
+              # لو مفيش import للـ Printer، ضيفه في أول الملف
+              if "utils/printer.dart" not in st and "flutter_thermal_printer" not in st:
+                  st = "import 'package:flutter_thermal_printer/utils/printer.dart';\n" + st
+              # لو مفيش import للـ PrinterService نفسه، ضيفه
+              if "PrinterService" in st and "printer_service" not in st:
+                  st = "import 'package:fazlaka_master/core/services/printer_service.dart';\n" + st
               s.write_text(st)
               print("settings_screen fixed")
           PY
